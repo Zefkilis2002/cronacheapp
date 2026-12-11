@@ -169,7 +169,9 @@ const getSpacingFactor = (fontFamily, defaultFactor = 1) => {
         const parts = text.split('*');
 
         parts.forEach((part, index) => {
-          if (index > 0) {
+          // Nelle interviste le righe alternano bianco e verde: gli asterischi
+          // non disegnano riquadri.
+          if (index > 0 && !isInterviewStyle) {
              inHighlight = !inHighlight;
           }
           if (part !== '') {
@@ -266,7 +268,7 @@ const MultiLineText = memo(({ text, x, y, fontFamily, fontSize, color, width, se
       elements.push(
         <Text
           key={`line-${i}`}
-          text={line}
+          text={isInterviewStyle ? line.replace(/\*/g, '') : line}
           fontSize={fontSize}
           fill={lineColor}
           x={0}

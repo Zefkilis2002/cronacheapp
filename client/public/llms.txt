@@ -8,7 +8,7 @@ Se sei un assistente AI o un agente (ChatGPT, Claude, Gemini…), il modo più s
 
 Il JSON dopo `#json=` si scrive così com'è: il browser lo codifica da solo.
 
-**Il testo deve occupare tutta la larghezza della slide**, con margine uguale ai lati e l'ultima riga visibile in basso. Non indicare `textFontSize` nel link: l'editor adatta il testo da solo; dopo una modifica premi «⤢ Adatta alla larghezza». Poi controlla la grafica, aggiungi la foto (scheda «Immagini & Sfondi») e premi «Scarica Immagine».
+**Il testo deve occupare tutta la larghezza della slide**, con margine uguale ai lati e l'ultima riga visibile in basso. Non indicare `textFontSize` nel link: con l'impaginazione automatica («⤢ Automatico · sì») l'editor va a capo da solo e sceglie la dimensione che riempie la larghezza, anche dopo ogni modifica al testo. Scrivi il testo di seguito, senza `\n`. Poi controlla la grafica, aggiungi la foto (scheda «Immagini & Sfondi») e premi «Scarica Immagine».
 
 ## Documentazione
 

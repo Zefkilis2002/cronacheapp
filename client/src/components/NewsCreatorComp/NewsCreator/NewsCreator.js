@@ -50,7 +50,10 @@ function NewsCreator({
   setTitlePosition,
   setTextPosition,
   setSourcePosition,
-  onFitText = null,
+  autoLayout = false,
+  autoTextSize = true,
+  onToggleAutoLayout = null,
+  layoutFillsWidth = true,
   isInterviewStyle,
   isTransferStyle = false,
   logos = [],
@@ -73,7 +76,7 @@ function NewsCreator({
         <>
           <div className="control-group">
             <h3 className="group-title">Tipo di post</h3>
-            <p className="ce-hint post-type-hint">Imposta sfondo, font e colori del formato. Il testo resta e viene adattato alla larghezza.</p>
+            <p className="ce-hint post-type-hint">Imposta sfondo, font, colori e maiuscole del formato. Il testo resta e viene adattato alla larghezza.</p>
             <div className="post-type-carousel" role="group" aria-label="Tipo di post">
               {NEWS_POST_TYPES.map(type => (
                 <button
@@ -325,15 +328,18 @@ function NewsCreator({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(180, 255, 0, 0.3)', paddingBottom: '0.5rem', marginBottom: '0.2rem' }}>
           <h3 className="group-title" style={{ margin: 0, border: 'none', padding: 0 }}>Testo Principale</h3>
           <div style={{ display: 'flex', gap: '0.4rem' }}>
-            {onFitText && (
+            {onToggleAutoLayout && (
               <button
                 type="button"
-                className="clean-button"
-                onClick={onFitText}
-                title="Ingrandisce il testo fino a occupare tutta la larghezza, con margine uguale ai lati, e lo appoggia in basso"
-                aria-label="Adatta il testo principale alla larghezza"
+                className={`clean-button auto-layout-toggle ${autoLayout ? 'is-active' : ''}`}
+                onClick={onToggleAutoLayout}
+                aria-pressed={autoLayout}
+                title={autoLayout && !autoTextSize
+                  ? 'Torna alla dimensione automatica che riempie tutta la larghezza'
+                  : 'Va a capo da solo e sceglie la dimensione che riempie tutta la larghezza'}
+                aria-label="Impaginazione automatica del testo principale"
               >
-                ⤢ Adatta alla larghezza
+                ⤢ Automatico{!autoLayout ? ' · no' : autoTextSize ? ' · sì' : ' · dimensione tua'}
               </button>
             )}
             {setTextPosition && (
@@ -362,6 +368,19 @@ function NewsCreator({
             className="text-editor"
             placeholder="Scrivi qui il testo della notizia..."
           />
+          {onToggleAutoLayout && (
+            <p className="ce-hint auto-layout-hint" role="status">
+              {!autoLayout
+                ? 'Impaginazione manuale: vai a capo con Invio e regola la dimensione. Riaccendi «Automatico» per farlo fare all’editor.'
+                : !autoTextSize
+                  ? (layoutFillsWidth
+                    ? 'Dimensione scelta da te con + e −: a capo e posizione si adattano da soli. Premi «⤢» per tornare alla dimensione automatica.'
+                    : 'A questa dimensione una parola non entra in larghezza: riducila con −.')
+                : layoutFillsWidth
+                  ? 'Scrivi di seguito: a capo e dimensione si regolano da soli per riempire tutta la larghezza.'
+                  : 'Testo lungo: per riempire tutta la larghezza accorcialo un po’.'}
+            </p>
+          )}
         </div>
 
         {/* Strumenti Formattazione Selezione */}

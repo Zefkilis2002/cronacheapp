@@ -36,7 +36,7 @@ https://<sito>/<percorso>#json=<JSON così com'è>
 
 `#json=` accetta il JSON in chiaro (il browser lo codifica da solo; un `%` letterale va scritto `%25`): è la forma pensata per gli assistenti AI. La guida per gli agenti è servita dal sito in `/llms.txt` e `/llms-full.txt` (sorgenti in `client/public/`).
 
-Nell'editor News un link con `text` ma senza `textFontSize` adatta il testo alla larghezza del canvas e lo appoggia in basso, come il pulsante **⤢ Adatta alla larghezza**; `richText` e `html` vengono ricavati da `text` se mancano.
+Nell'editor News `autoLayout` (predefinito `true` per i link senza `textFontSize`) attiva l'impaginazione automatica: l'editor va a capo da solo, sceglie la dimensione che riempie la larghezza e posiziona il testo (in basso, o sotto le virgolette nelle interviste); i `\n` del testo vengono ignorati. Bozze e progetti salvati prima, che hanno `textFontSize`, restano in impaginazione manuale. `richText` e `html` vengono ricavati da `text` se mancano.
 
 Il JSON può essere il documento completo oppure solo l'oggetto `data`. La parte dopo `#` non viene inviata al server. Esempio in JavaScript per `#data=`:
 
@@ -65,7 +65,7 @@ Per i valori ammessi di ogni campo fa fede il file esportato dall'editor: convie
 | `editor` | Percorso | Campi di `data` |
 | --- | --- | --- |
 | `fulltime` | `/fulltime` | `selectedTabellino`, `score1`, `score2`, `isPenaltyMatch`, `penaltiesScore1`, `penaltiesScore2`, `scorersTeam1`, `scorersTeam2`, `selectedLogo1`, `selectedLogo2`, `uploadedLogo1`, `uploadedLogo2`, `competitionLogo`, `userImage`, `instagramImage`, `instagramLink`, posizioni e scale (`logo1Position`, `logo2Position`, `competitionLogoPosition`, `imagePosition`, `logo1Scale`, `logo2Scale`, `competitionLogoScale`, `imageScale`, `score1Y`, `score2Y`) |
-| `news` | `/news` | `title`, `text`, `html`, `richText`, `backgroundImage`, `backgroundImages`, `logos`, `titleColor`, `textColor`, `highlightColor`, `titleFont`, `textFont`, `titleFontSize`, `textFontSize`, `titlePosition`, `textPosition`, `textAboveImages`, `sourceText`, `sourceFont`, `sourceColor`, `sourceFontSize`, `sourcePosition` |
+| `news` | `/news` | `title`, `text`, `html`, `richText`, `backgroundImage`, `backgroundImages`, `logos`, `titleColor`, `textColor`, `highlightColor`, `titleFont`, `textFont`, `titleFontSize`, `textFontSize`, `autoLayout`, `titlePosition`, `textPosition`, `textAboveImages`, `sourceText`, `sourceFont`, `sourceColor`, `sourceFontSize`, `sourcePosition` |
 | `classifica` | `/classifica` | `variantId`, `rows`, `userImage`, `imagePosition`, `imageScale` |
 | `lineup` | `/lineup` | `teamName`, `subtitle`, `groupName`, `formation`, `players`, `primaryColor`, `secondaryColor`, `globalScale`, `teamBadgeSrc`, `decoLeftSrc` |
 | `lineup-v2` | `/lineup-v2` | `competition`, `teamName`, `teamLogo`, `brandLogo`, `formation`, `players`, `baseColor`, `newColor`, `watermark`, `crestStyle`, `spread`, `playerScale` |

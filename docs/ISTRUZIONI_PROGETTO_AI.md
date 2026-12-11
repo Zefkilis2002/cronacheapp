@@ -26,8 +26,8 @@ L'importazione compila i campi della partita. Carica a parte la foto di sfondo. 
 Usa la sezione [News](https://cronacheapp.web.app/news) e applica queste regole a tutti i suoi formati.
 
 - Imposta il testo principale in bianco (`#FFFFFF`).
-- **Il testo deve occupare tutta la larghezza della slide**, con lo stesso piccolo margine a sinistra e a destra, ed essere appoggiato in basso con l'ultima riga interamente visibile. Un testo piccolo con spazio vuoto ai lati è un errore. Se apri l'editor con un link senza `textFontSize` questo avviene da solo; se modifichi il testo dopo, premi **⤢ Adatta alla larghezza**, poi **↔ Centra**.
-- Spezza il testo in righe di lunghezza simile: la riga più lunga decide la dimensione di tutto il blocco. Se l'editor avvisa che ci sono troppe righe, riscrivi su meno righe più lunghe.
+- **Il testo deve occupare tutta la larghezza della slide**, con lo stesso piccolo margine a sinistra e a destra, ed essere appoggiato in basso con l'ultima riga interamente visibile. Un testo piccolo con spazio vuoto ai lati è un errore. Con l'impaginazione automatica («⤢ Automatico · sì», attiva nei link senza `textFontSize`) l'editor va a capo e sceglie la dimensione da solo, anche dopo ogni modifica.
+- Scrivi il testo di seguito, senza andare a capo: le righe le bilancia l'editor. Se avvisa che il testo è lungo, accorcialo.
 - Tieni i soggetti fotografici grandi e centrati, anche quando sono più di uno. Controlla che volti ed elementi importanti restino visibili. Riprendi dai post di riferimento la posizione del logo e la gerarchia dei testi.
 - Per evidenziare una parola o un gruppo di parole nel campo **Testo principale**, usa un solo asterisco per lato, come `*PAROLA EVIDENZIATA*`. Imposta il colore dell'evidenziazione secondo il formato.
 

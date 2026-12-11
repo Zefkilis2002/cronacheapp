@@ -88,8 +88,25 @@ export const NEWS_FONT_GROUPS = {
   ],
 };
 
+// Altezza (canvas 1440 × 1800) da cui parte il testo negli sfondi con le
+// virgolette: subito sotto, come nei post del profilo. Gli altri sfondi
+// appoggiano il testo in basso.
+export const NEWS_TEXT_TOP = {
+  [`${BG}interviste.png`]: 1250,
+  [`${BG}dichiarazioni.png`]: 1262,
+};
+
+// Regole del testo per sfondo: maiuscole e riquadri tra *asterischi*.
+// Nelle interviste le righe alternano già bianco e verde: niente riquadri.
+export const textRulesFor = backgroundImage => {
+  if (String(backgroundImage).includes('interviste')) return { textCase: 'upper', highlights: false };
+  if (String(backgroundImage).includes('notizia.png')) return { textCase: 'sentence', highlights: true };
+  if (String(backgroundImage).includes('curiosità-')) return { textCase: 'upper', highlights: true };
+  return { highlights: true };
+};
+
 // Tipi di post del profilo: un clic imposta sfondo, font e colori.
-// Il testo scritto resta com'è e viene riadattato alla larghezza.
+// Il testo scritto resta, con le maiuscole del formato, e viene riadattato.
 const cover = (id, name, background, highlightColor, hint) => ({
   id,
   name,

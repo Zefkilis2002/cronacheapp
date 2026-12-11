@@ -1,5 +1,5 @@
 import { exportStage } from '../utils/exportStage';
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useCanvasElements } from '../hooks/useCanvasElements';
 import { useTextEditor } from '../hooks/useTextEditor';
 import NewsCreator from '../components/NewsCreatorComp/NewsCreator/NewsCreator';
@@ -14,9 +14,10 @@ import '../fonts.css';
 import './News.css';
 import { useProject } from '../hooks/useProject';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
-import { fitNewsText } from '../utils/fitNewsText';
+import { layoutNewsText } from '../utils/newsLayout';
 import { notify } from '../utils/notify';
-import { matchPostType } from '../config/newsStyles';
+import { matchPostType, NEWS_TEXT_TOP, textRulesFor } from '../config/newsStyles';
+import { restyleNewsText, linesToContent } from '../utils/newsTextCase';
 
 
 const escapeHtml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -84,12 +85,18 @@ function NewsEditor() {
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [externalLogoSearchConfig, setExternalLogoSearchConfig] = useState(null);
 
-  // Un link che porta il testo senza `textFontSize` chiede di adattarlo alla
-  // larghezza: lo facciamo appena lo stato del link è applicato.
-  const fitPendingRef = useRef(false);
+  // Impaginazione automatica: a capo e dimensione del testo si calcolano da
+  // soli mentre si scrive. Si spegne cambiando a mano dimensione o posizione.
+  const [autoLayout, setAutoLayout] = useState(true);
+  // Con + e − la dimensione la sceglie l'utente: a capo e posizione restano automatici.
+  const [autoTextSize, setAutoTextSize] = useState(true);
   const adaptIncoming = useCallback(data => {
-    if (typeof data.text === 'string' && data.text.trim() && !('textFontSize' in data)) fitPendingRef.current = true;
-    return textToRichText(data);
+    const next = textToRichText(data);
+    // Bozze e progetti di prima tengono la loro impaginazione; un link senza
+    // `textFontSize` chiede quella automatica.
+    if (!('autoLayout' in next) && ('text' in next || 'richText' in next)) next.autoLayout = !('textFontSize' in next);
+    if (!('autoTextSize' in next) && 'autoLayout' in next) next.autoTextSize = !('textFontSize' in next);
+    return next;
   }, []);
 
   // Bozza automatica, annulla/ripeti e progetti.
@@ -115,51 +122,91 @@ function NewsEditor() {
     sourceFontSize: [sourceFontSize, setSourceFontSize],
     sourcePosition: [sourcePosition, setSourcePosition],
     textAboveImages: [textAboveImages, setTextAboveImages],
-    highlightColor: [highlightColor, setHighlightColor]
+    highlightColor: [highlightColor, setHighlightColor],
+    autoLayout: [autoLayout, setAutoLayout],
+    autoTextSize: [autoTextSize, setAutoTextSize]
   }, { sanitize: { html: sanitizeHtml }, adapt: adaptIncoming });
 
-  // Testo principale grande quanto basta a riempire la larghezza (margine
-  // uguale ai lati) e appoggiato in basso con l'ultima riga visibile.
-  const fitTextToWidth = useCallback(async () => {
-    const font = textFont;
-    try { await document.fonts.load(`100px "${font}"`); } catch { /* misura con il font disponibile */ }
-    const context = document.createElement('canvas').getContext('2d');
-    if (!context) return;
-    const measure = (value, size) => {
-      context.font = `${size}px "${font}"`;
-      return context.measureText(value).width;
-    };
-    const withSource = backgroundImage.includes('interviste') && Boolean(sourceText);
-    const fit = fitNewsText({ text, font, measure, sourceFontSize: withSource ? sourceFontSize : 0 });
-    if (!fit) {
-      notify('Scrivi prima il testo principale.', 'error');
-      return;
-    }
-    setTextFontSize(fit.fontSize);
-    setTextPosition(fit.position);
-    if (withSource) setSourcePosition(fit.sourcePosition);
-    if (!fit.fillsWidth) notify('Il testo ha troppe righe per riempire la larghezza: riscrivilo su meno righe più lunghe.');
-  }, [text, textFont, backgroundImage, sourceText, sourceFontSize, setTextFontSize, setTextPosition, setSourcePosition]);
-
-  // Il ricalcolo parte dopo che il nuovo stato (font, sfondo) è applicato.
-  const [fitRequest, setFitRequest] = useState(0);
+  // Misura del testo con il font vero: si ricalcola quando il font è caricato.
+  const [measureText, setMeasureText] = useState(null);
   useEffect(() => {
-    if (!fitPendingRef.current || !text) return;
-    fitPendingRef.current = false;
-    fitTextToWidth();
-  }, [text, fitTextToWidth, fitRequest]);
+    let alive = true;
+    const context = document.createElement('canvas').getContext?.('2d');
+    if (!context) return undefined;
+    const loading = document.fonts?.load ? document.fonts.load(`100px "${textFont}"`).catch(() => {}) : Promise.resolve();
+    loading.then(() => {
+      if (!alive) return;
+      setMeasureText(() => (value, size) => {
+        context.font = `${size}px "${textFont}"`;
+        return context.measureText(value).width;
+      });
+    });
+    return () => { alive = false; };
+  }, [textFont]);
 
-  // Tipo di post: imposta sfondo, font e colori del formato; il testo resta.
+  const isInterview = backgroundImage.includes('interviste');
+  const layout = useMemo(() => {
+    if (!autoLayout || !measureText) return null;
+    return layoutNewsText({
+      richText, text, font: textFont, measure: measureText,
+      top: NEWS_TEXT_TOP[backgroundImage] ?? null,
+      boxes: textRulesFor(backgroundImage).highlights,
+      // Nelle interviste lo spazio della fonte resta riservato sotto il testo.
+      sourceFontSize: isInterview ? sourceFontSize : 0,
+      fontSize: autoTextSize ? null : Number(textFontSize) || null,
+    });
+  }, [autoLayout, autoTextSize, textFontSize, measureText, richText, text, textFont, backgroundImage, isInterview, sourceFontSize]);
+
+  useEffect(() => {
+    if (!layout) return;
+    const same = (a, b) => a && a.x === b.x && a.y === b.y;
+    setTextFontSize(prev => (prev === layout.fontSize ? prev : layout.fontSize));
+    setTextPosition(prev => (same(prev, layout.position) ? prev : layout.position));
+    if (isInterview) setSourcePosition(prev => (same(prev, layout.sourcePosition) ? prev : layout.sourcePosition));
+  }, [layout, isInterview, setTextFontSize, setTextPosition, setSourcePosition]);
+
+  // Un cambio manuale di dimensione o posizione spegne l'automatico e tiene
+  // gli a capo che aveva scelto, così il testo non cambia sotto gli occhi.
+  const freezeLayout = useCallback(() => {
+    if (!layout) return;
+    const content = linesToContent(layout.lines);
+    setRichText(content.richText);
+    setText(content.text);
+    setHtml(content.html);
+    setAutoLayout(false);
+    notify('Impaginazione automatica spenta: a capo e dimensione ora sono manuali.');
+  }, [layout, setRichText, setText, setHtml]);
+  // + e − (e la casella della dimensione): con l'automatico acceso cambiano
+  // solo la dimensione; a capo e posizione si ricalcolano da soli.
+  const setTextFontSizeManual = useCallback(value => {
+    if (autoLayout) setAutoTextSize(false);
+    setTextFontSize(value);
+  }, [autoLayout, setTextFontSize]);
+  const setTextPositionManual = useCallback(value => { freezeLayout(); setTextPosition(value); }, [freezeLayout, setTextPosition]);
+  // Interruttore: dimensione a mano → torna tutto automatico; automatico →
+  // spento (a capo fissati nell'editor); spento → automatico.
+  const toggleAutoLayout = useCallback(() => {
+    if (autoLayout && !autoTextSize) setAutoTextSize(true);
+    else if (autoLayout) freezeLayout();
+    else { setAutoLayout(true); setAutoTextSize(true); }
+  }, [autoLayout, autoTextSize, freezeLayout]);
+
+  // Tipo di post: imposta sfondo, font, colori e maiuscole del formato; il
+  // testo resta e torna in impaginazione automatica.
   const setters = {
     backgroundImage: setBackgroundImage, textFont: setTextFont, textColor: setTextColor,
     highlightColor: setHighlightColor, sourceFont: setSourceFont, sourceColor: setSourceColor,
   };
   const applyPostType = type => {
     Object.entries(type.settings).forEach(([key, value]) => setters[key]?.(value));
-    if (text.trim()) {
-      fitPendingRef.current = true;
-      setFitRequest(count => count + 1);
+    const restyled = restyleNewsText({ text, richText }, textRulesFor(type.settings.backgroundImage));
+    if (restyled) {
+      setText(restyled.text);
+      setRichText(restyled.richText);
+      setHtml(restyled.html);
     }
+    setAutoLayout(true);
+    setAutoTextSize(true);
     notify(`Formato «${type.name}» applicato.`);
   };
   const activePostType = matchPostType({ backgroundImage, textFont })?.id || null;
@@ -476,7 +523,7 @@ function NewsEditor() {
           textPosition={textPosition}
           textFont={textFont}
           setTitlePosition={setTitlePosition}
-          setTextPosition={setTextPosition}
+          setTextPosition={setTextPositionManual}
           sourceText={sourceText}
           sourceFont={sourceFont}
           sourceColor={sourceColor}
@@ -489,7 +536,7 @@ function NewsEditor() {
           setSelectedBackground={setSelectedBackground}
           setSelectedLogo={setSelectedLogo}
           showSelection={showSelection}
-          richText={richText}
+          richText={layout ? layout.lines : richText}
           highlightColor={highlightColor}
           downloadImage={downloadImage}
           isInterviewStyle={backgroundImage.includes('interviste')}
@@ -532,7 +579,7 @@ function NewsEditor() {
               textFont={textFont}
               setTextFont={setTextFont}
               textFontSize={textFontSize}
-              setTextFontSize={setTextFontSize}
+              setTextFontSize={setTextFontSizeManual}
               textContainerRef={textContainerRef}
               handleTextChange={handleTextChangeProxy}
               backgroundImage={backgroundImage}
@@ -554,7 +601,10 @@ function NewsEditor() {
               setTitlePosition={setTitlePosition}
               setTextPosition={setTextPosition}
               setSourcePosition={setSourcePosition}
-              onFitText={fitTextToWidth}
+              autoLayout={autoLayout}
+              autoTextSize={autoTextSize}
+              onToggleAutoLayout={toggleAutoLayout}
+              layoutFillsWidth={!layout || layout.fillsWidth}
               isInterviewStyle={backgroundImage.includes('interviste')}
               isTransferStyle={backgroundImage.includes('Trasferimento')}
               onApplyPostType={applyPostType}
@@ -606,10 +656,10 @@ function NewsEditor() {
           enlargeTextSize={enlargeTextSize}
           shrinkTextSize={shrinkTextSize}
           setTitlePosition={setTitlePosition}
-          setTextPosition={setTextPosition}
+          setTextPosition={setTextPositionManual}
           setSourcePosition={setSourcePosition}
           setTitleFontSize={setTitleFontSize}
-          setTextFontSize={setTextFontSize}
+          setTextFontSize={setTextFontSizeManual}
           setSourceFontSize={setSourceFontSize}
           backgroundImages={backgroundImages}
           logos={logos}
