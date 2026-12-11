@@ -96,8 +96,16 @@ const accepts = (model, incoming) => {
   return compatible(model, incoming);
 };
 
+// Porta un valore scalare compatibile al tipo del modello: "1.5" diventa 1.5
+// in un campo numerico e 3 diventa "3" in un campo di testo.
+const toModelType = (model, value) => {
+  if (typeof model === 'number' && typeof value === 'string') return Number(value);
+  if (typeof model === 'string' && typeof value === 'number') return String(value);
+  return value;
+};
+
 // Unisce i dati in ingresso al modello: chiavi mancanti restano ai valori del
-// template, tipi incompatibili vengono scartati.
+// template, tipi incompatibili vengono scartati, quelli equivalenti convertiti.
 function merge(model, incoming) {
   if (incoming === undefined) return model;
   if (model === null || model === undefined) return incoming;
@@ -109,7 +117,7 @@ function merge(model, incoming) {
     return incoming
       .filter(item => model[0] === null || compatible(model[0], item))
       .map((item, index) => {
-        if (!objects) return item;
+        if (!objects) return toModelType(model[0], item);
         const merged = merge(model[index] || model[0], item);
         // Elementi aggiunti senza id: il modello non deve duplicare il proprio.
         if (!model[index] && 'id' in model[0] && !('id' in item)) merged.id = `${model[0].id}-i${index}`;
@@ -121,7 +129,7 @@ function merge(model, incoming) {
     Object.entries(incoming).forEach(([key, item]) => { result[key] = merge(model[key], item); });
     return result;
   }
-  return incoming;
+  return toModelType(model, incoming);
 }
 
 /** Restituisce solo i campi noti e compatibili presenti in `data`. */

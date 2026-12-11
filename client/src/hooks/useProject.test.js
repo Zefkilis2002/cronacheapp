@@ -95,3 +95,20 @@ test('a data link opened while the editor is on screen is applied and undoable',
   await act(async () => getActiveProject().undo());
   expect(screen.getByLabelText('titolo')).toHaveValue('TEMPLATE');
 });
+
+test('i salvataggi della bozza vanno in fila e l\'ultimo scritto è il più recente', async () => {
+  let finishFirst;
+  store.putDraft.mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve; }));
+  render(<Editor />);
+  await settle(0);
+  type('A');
+  await settle(800);
+  expect(store.putDraft).toHaveBeenCalledTimes(1);
+  type('AB');
+  await settle(800);
+  // Il secondo salvataggio aspetta che il primo abbia finito di scrivere.
+  expect(store.putDraft).toHaveBeenCalledTimes(1);
+  await act(async () => { finishFirst(); });
+  await waitFor(() => expect(store.putDraft).toHaveBeenCalledTimes(2));
+  expect(store.putDraft.mock.calls[1][0].data).toEqual({ title: 'AB' });
+});

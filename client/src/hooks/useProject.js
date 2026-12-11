@@ -36,6 +36,7 @@ export function useProject(editor, fields, { sanitize = {}, adapt } = {}) {
   const mountedRef = useRef(false);
   const dirtyRef = useRef(false);
   const saveTimer = useRef(null);
+  const saveQueue = useRef(Promise.resolve());
   const historyTimer = useRef(null);
   const history = useRef({ past: [], future: [], present: values });
 
@@ -62,19 +63,26 @@ export function useProject(editor, fields, { sanitize = {}, adapt } = {}) {
     return adaptRef.current ? adaptRef.current(data) : data;
   }, []);
 
-  const saveDraft = useCallback(async () => {
+  // I salvataggi vanno in fila: se due partissero insieme (timer, chiusura
+  // scheda, smontaggio) mentre si leggono le foto, il più vecchio potrebbe
+  // finire per ultimo e sovrascrivere la bozza più recente.
+  const saveDraft = useCallback(() => {
     clearTimeout(saveTimer.current);
-    if (!dirtyRef.current || !store.isStoreAvailable()) return;
-    dirtyRef.current = false;
-    try {
-      const data = await packSnapshot(valuesRef.current, cacheRef.current);
-      await store.putDraft({ editor, data, updatedAt: Date.now() });
-      setStatus('saved');
-    } catch (error) {
-      dirtyRef.current = true;
-      console.error('Salvataggio bozza non riuscito:', error);
-      setStatus('error');
-    }
+    const run = async () => {
+      if (!dirtyRef.current || !store.isStoreAvailable()) return;
+      dirtyRef.current = false;
+      try {
+        const data = await packSnapshot(valuesRef.current, cacheRef.current);
+        await store.putDraft({ editor, data, updatedAt: Date.now() });
+        setStatus('saved');
+      } catch (error) {
+        dirtyRef.current = true;
+        console.error('Salvataggio bozza non riuscito:', error);
+        setStatus('error');
+      }
+    };
+    saveQueue.current = saveQueue.current.then(run);
+    return saveQueue.current;
   }, [editor]);
 
   const commitHistory = useCallback(() => {

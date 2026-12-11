@@ -11,7 +11,7 @@ const defaults = {
 
 test('imported data is limited to known fields with compatible types', () => {
   const data = validateData(defaults, JSON.parse('{"title":"NUOVA","score":"3","visible":"no","extra":1,"position":{"x":5},"__proto__":{"polluted":true}}'));
-  expect(data).toEqual({ title: 'NUOVA', score: '3', position: { x: 5, y: 20 } });
+  expect(data).toEqual({ title: 'NUOVA', score: 3, position: { x: 5, y: 20 } });
   expect({}.polluted).toBeUndefined();
 });
 
@@ -73,4 +73,11 @@ test('decodeLinkData accetta JSON in chiaro con #json=', () => {
   const json = JSON.stringify({ title: 'ΠΑΟΚ', text: 'LA *GRECIA* VOLA' });
   expect(decodeLinkData(`#json=${encodeURIComponent(json)}`)).toEqual({ title: 'ΠΑΟΚ', text: 'LA *GRECIA* VOLA' });
   expect(decodeLinkData(`#json=${json}`)).toEqual({ title: 'ΠΑΟΚ', text: 'LA *GRECIA* VOLA' });
+});
+
+test('numeri scritti come testo diventano numeri, e viceversa, anche nelle liste', () => {
+  const model = { zoom: 1, label: '', sizes: [10], players: [{ id: 'p-1', name: '', stars: 2 }] };
+  const data = validateData(model, decodeLinkData('#json={"zoom":"1.5","label":7,"sizes":["12",14],"players":[{"name":9,"stars":"4"}]}'));
+  expect(data).toEqual({ zoom: 1.5, label: '7', sizes: [12, 14], players: [{ id: 'p-1', name: '9', stars: 4 }] });
+  expect(data.zoom.toFixed(2)).toBe('1.50');
 });
