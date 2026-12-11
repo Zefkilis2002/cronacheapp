@@ -16,6 +16,7 @@ import { useProject } from '../hooks/useProject';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { fitNewsText } from '../utils/fitNewsText';
 import { notify } from '../utils/notify';
+import { matchPostType } from '../config/newsStyles';
 
 
 const escapeHtml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -140,11 +141,28 @@ function NewsEditor() {
     if (!fit.fillsWidth) notify('Il testo ha troppe righe per riempire la larghezza: riscrivilo su meno righe più lunghe.');
   }, [text, textFont, backgroundImage, sourceText, sourceFontSize, setTextFontSize, setTextPosition, setSourcePosition]);
 
+  // Il ricalcolo parte dopo che il nuovo stato (font, sfondo) è applicato.
+  const [fitRequest, setFitRequest] = useState(0);
   useEffect(() => {
     if (!fitPendingRef.current || !text) return;
     fitPendingRef.current = false;
     fitTextToWidth();
-  }, [text, fitTextToWidth]);
+  }, [text, fitTextToWidth, fitRequest]);
+
+  // Tipo di post: imposta sfondo, font e colori del formato; il testo resta.
+  const setters = {
+    backgroundImage: setBackgroundImage, textFont: setTextFont, textColor: setTextColor,
+    highlightColor: setHighlightColor, sourceFont: setSourceFont, sourceColor: setSourceColor,
+  };
+  const applyPostType = type => {
+    Object.entries(type.settings).forEach(([key, value]) => setters[key]?.(value));
+    if (text.trim()) {
+      fitPendingRef.current = true;
+      setFitRequest(count => count + 1);
+    }
+    notify(`Formato «${type.name}» applicato.`);
+  };
+  const activePostType = matchPostType({ backgroundImage, textFont })?.id || null;
 
   // Passi unificati per controlli UI
   const MOVE_STEP = 2;    // px
@@ -539,6 +557,8 @@ function NewsEditor() {
               onFitText={fitTextToWidth}
               isInterviewStyle={backgroundImage.includes('interviste')}
               isTransferStyle={backgroundImage.includes('Trasferimento')}
+              onApplyPostType={applyPostType}
+              activePostType={activePostType}
               logos={logos}
               handleLogoUpload={handleLogoUpload}
               removeLogo={removeLogo}

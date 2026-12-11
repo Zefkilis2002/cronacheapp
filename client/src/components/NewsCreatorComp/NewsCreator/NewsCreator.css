@@ -234,3 +234,25 @@
   .news-controls .row > div { min-width: 0; }
   .news-controls .download-btn { width: 100%; }
 }
+
+/* Tipi di post: carosello orizzontale di formati pronti. */
+.post-type-hint { margin: 0; }
+.post-type-carousel {
+  display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+}
+.post-type-card {
+  flex: 0 0 120px; scroll-snap-align: start;
+  display: flex; flex-direction: column; gap: 4px; padding: 0 0 8px;
+  background: var(--ce-surface-2); border: 1px solid var(--ce-border); border-radius: var(--ce-radius-s);
+  color: var(--ce-text); font: inherit; text-align: left; cursor: pointer; overflow: hidden;
+  transition: border-color 150ms var(--ce-ease), transform 150ms var(--ce-ease);
+}
+.post-type-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.post-type-card:hover { border-color: var(--ce-border-strong); }
+.post-type-card:active { transform: scale(.98); }
+.post-type-card:focus-visible { outline: 2px solid var(--ce-accent); outline-offset: 2px; }
+.post-type-card.is-active { border-color: var(--ce-accent); box-shadow: 0 0 0 1px var(--ce-accent); }
+.post-type-name { padding: 0 8px; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.post-type-desc { padding: 0 8px; font-size: 11px; color: var(--ce-muted); line-height: 1.3; }
+@media (prefers-reduced-motion: reduce) { .post-type-card { transition: none; } .post-type-card:active { transform: none; } }
