@@ -1,10 +1,11 @@
 import React, { useRef, useState } from 'react';
-import * as htmlToImage from 'html-to-image';
 import SquadPoster from './SquadPoster';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import { toCanvasUrl } from '../utils/apiClient';
 import './SquadList.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 // Dimensioni fisse di design del poster: il rendering è sempre a questa
 // risoluzione e viene solo riscalato via transform, così mobile e desktop
@@ -22,15 +23,6 @@ const SECTION_DEFS = [
 ];
 
 const MAX_PLAYERS_PER_SECTION = 12;
-
-// Una risorsa irraggiungibile non deve lasciare il pulsante bloccato.
-const waitForExport = (task) => new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('La preparazione sta impiegando troppo tempo. Controlla la connessione e riprova.')), 30000);
-    Promise.resolve(task).then(
-        value => { clearTimeout(timer); resolve(value); },
-        error => { clearTimeout(timer); reject(error); }
-    );
-});
 
 // Fornitori di stemmi accettati dal proxy (server/lib/remoteUrl.js).
 // Gli altri host restano URL diretti, ad esempio un'immagine Wikimedia.
@@ -78,9 +70,11 @@ const DEFAULT_SQUAD = {
     ]
 };
 
+// Suffisso di sessione: gli id ripristinati da una bozza non devono ripetersi.
+const ID_SESSION = Date.now().toString(36);
 let playerIdCounter = 0;
 const makePlayer = (data = {}) => ({
-    id: `sq-${++playerIdCounter}`,
+    id: `sq-${ID_SESSION}-${++playerIdCounter}`,
     name: data.name || '',
     stars: data.stars || 2,
     logo: data.logo || null
@@ -172,6 +166,21 @@ const SquadList = () => {
             [s.key]: DEFAULT_SQUAD[s.key].map(makePlayer)
         }), {})
     );
+
+    // Bozza automatica, annulla/ripeti e progetti.
+    useProject('squad', {
+        title: [title, setTitle],
+        brandLogoSrc: [brandLogoSrc, setBrandLogoSrc],
+        primaryColor: [primaryColor, setPrimaryColor],
+        darkColor: [darkColor, setDarkColor],
+        accentColor: [accentColor, setAccentColor],
+        showLegend: [showLegend, setShowLegend],
+        tournamentLogoSrc: [tournamentLogoSrc, setTournamentLogoSrc],
+        teamBadgeSrc: [teamBadgeSrc, setTeamBadgeSrc],
+        ballSrc: [ballSrc, setBallSrc],
+        sectionTitles: [sectionTitles, setSectionTitles],
+        sections: [sections, setSections]
+    });
 
     // Esito dell'ultimo import JSON (messaggio verde/rosso sotto il pulsante)
     const [jsonMessage, setJsonMessage] = useState(null);
@@ -311,8 +320,6 @@ const SquadList = () => {
         setExportMessage(null);
         const controller = new AbortController();
         try {
-            await waitForExport(document.fonts?.ready);
-
             // offsetWidth/Height ignorano il transform scale dell'anteprima:
             // l'export è sempre alla risoluzione di design piena
             const options = {
@@ -338,18 +345,10 @@ const SquadList = () => {
                 }
             };
 
-            // I font si incorporano una sola volta: le tre passate riusano lo
-            // stesso CSS, senza riscaricare e riprocessare i fogli esterni.
-            options.fontEmbedCSS = await waitForExport(htmlToImage.getFontEmbedCSS(container, options));
 
-            // html-to-image spesso "salta" immagini/font alla prima passata:
-            // passate di riscaldamento, teniamo l'ultima
-            await waitForExport(htmlToImage.toJpeg(container, options));
-            await waitForExport(htmlToImage.toJpeg(container, options));
-            const dataUrl = await waitForExport(htmlToImage.toJpeg(container, options));
 
             const safeName = title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'squad';
-            await saveImage(dataUrl, `squad_${safeName}.jpg`);
+            await exportPoster(container, options, `squad_${safeName}.jpg`);
             setExportMessage({ type: 'ok', text: 'Immagine pronta: download avviato.' });
         } catch (err) {
             console.error('Errore esportazione con html-to-image', err);
@@ -404,7 +403,7 @@ const SquadList = () => {
 
     const headerBar = (compact) => (
         <>
-            <h1 className={`${compact ? 'text-lg' : 'text-xl'} font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-green-500 font-[Bebas Neue] tracking-wider`}>
+            <h1 className="ce-sidebar-title">
                 SQUAD CREATOR
             </h1>
             <div className="flex flex-col items-end gap-1">
@@ -412,9 +411,9 @@ const SquadList = () => {
                     onClick={exportImage}
                     disabled={exporting}
                     aria-busy={exporting}
-                    className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-70 disabled:cursor-wait text-white px-4 py-2 rounded font-bold shadow transition-all text-sm flex items-center"
+                    className="ce-btn ce-btn--primary"
                 >
-                    <i aria-hidden="true" className={`fa-solid ${exporting ? 'fa-spinner fa-spin' : 'fa-download'} mr-2`} />
+                    {exporting ? <i aria-hidden="true" className="fa-solid fa-spinner fa-spin" /> : <Icon name="download" size={16} />}
                     {exporting ? 'Preparazione…' : 'Download'}
                 </button>
                 {exportMessage && (
@@ -430,10 +429,10 @@ const SquadList = () => {
         <div
             className="flex flex-col md:flex-row overflow-y-auto overflow-x-hidden md:overflow-hidden text-gray-200 squad-wrapper"
             style={{
-                fontFamily: "'Poppins', sans-serif",
-                backgroundColor: '#111827',
+                fontFamily: 'var(--ce-font)',
+                backgroundColor: 'var(--ce-bg)',
                 position: 'fixed',
-                top: '75px',
+                top: 'var(--ce-nav-h)',
                 left: 0,
                 right: 0,
                 bottom: 0,
@@ -441,14 +440,14 @@ const SquadList = () => {
             }}
         >
             {/* Header mobile: titolo + download sempre raggiungibili (sticky) */}
-            <div className="md:hidden order-1 sticky top-0 z-30 p-4 border-b border-gray-800 bg-gray-950 flex justify-between items-center shrink-0">
+            <div className="md:hidden order-1 sticky top-0 z-30 ce-sidebar-head ce-panel shrink-0">
                 {headerBar(true)}
             </div>
 
             {/* Sidebar Controlli */}
-            <aside className="w-full md:w-[450px] md:h-full bg-gray-900 border-r border-gray-800 flex flex-col shadow-2xl z-20 md:overflow-hidden shrink-0 squad-sidebar order-3 md:order-none">
+            <aside className="ce-panel w-full md:w-[420px] md:h-full flex flex-col z-20 ce-sidebar-surface md:overflow-hidden shrink-0 squad-sidebar order-3 md:order-none">
 
-                <div className="hidden md:flex p-5 border-b border-gray-800 bg-gray-950 justify-between items-center shrink-0">
+                <div className="hidden md:flex ce-sidebar-head shrink-0">
                     {headerBar(false)}
                 </div>
 
@@ -647,7 +646,7 @@ const SquadList = () => {
             </aside>
 
             {/* Area Principale (Preview) */}
-            <main className="md:flex-1 bg-[#050505] md:h-full md:overflow-y-auto squad-main order-2 md:order-none shrink-0 md:shrink">
+            <main className="md:flex-1 ce-stage-bg md:h-full md:overflow-y-auto squad-main order-2 md:order-none shrink-0 md:shrink">
                 <div ref={previewAreaRef} className="min-h-full flex items-center justify-center p-2 md:p-4">
                     {/* Il poster è renderizzato sempre a 1080x1440 e riscalato via
                         transform: su mobile è identico al desktop, solo più piccolo */}

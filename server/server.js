@@ -5,6 +5,7 @@ const cors = require('cors');
 const NodeCache = require('node-cache');
 const { createAsyncCache } = require('./lib/asyncCache');
 const { createLogoSearch } = require('./lib/logoSearch');
+const { createRateLimit } = require('./lib/rateLimit');
 const { validateRemoteUrl: validateRequestUrl, validateRedirect } = require('./lib/remoteUrl');
 const { getRecentMatches, getMatchDetails, getStandings, getStandingsBundle, prewarmBrowser, getMatchLineups, getMatchesAroundNow } = require('./execution/scrape_flashscore');
 const { getPostMedia } = require('./execution/instagram');
@@ -29,6 +30,9 @@ app.use(cors({
 
 
 app.disable('x-powered-by');
+// In produzione c'è un proxy davanti al processo: senza, tutti i client
+// risulterebbero avere lo stesso indirizzo.
+app.set('trust proxy', 1);
 app.set('query parser', 'simple');
 app.use(express.json({ limit: '64kb' }));
 app.use('/api', (req, res, next) => {
@@ -47,6 +51,15 @@ app.use('/api', (req, res, next) => {
   if (req.query.season && !/^\d{4}-\d{4}$/.test(req.query.season)) return res.status(400).json({ status: false, message: 'Stagione non valida' });
   next();
 });
+
+// Solo gli endpoint che consumano quote AI o scaricano pagine esterne.
+const TEN_MINUTES = 10 * 60 * 1000;
+[
+  ['/api/generate-bio', 20],
+  ['/api/find-team-info', 30],
+  ['/api/scrape', 60],
+  ['/api/instagram-image', 60],
+].forEach(([path, limit]) => app.use(path, createRateLimit({ limit, windowMs: TEN_MINUTES })));
 
 app.get('/api/health-check', (req, res) => {
   res.status(200).json({ status: true, message: 'Server is running', version: '2026-11-05', revision: process.env.RENDER_GIT_COMMIT || process.env.APP_REVISION || 'local' });
@@ -166,7 +179,10 @@ app.get('/api/scrape', async (req, res) => {
         'User-Agent': randomUserAgent,
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8'
       },
-      timeout: 8000
+      timeout: 8000,
+      // Ogni reindirizzamento deve restare sui domini consentiti.
+      maxRedirects: 3,
+      beforeRedirect: options => validateRedirect(options)
     });
 
     console.log(`[SCRAPE] Direct fetch success: ${response.status}`);

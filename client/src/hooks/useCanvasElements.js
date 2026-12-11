@@ -16,16 +16,11 @@ export function useCanvasElements() {
   }, [backgroundImages, logos]);
 
   useEffect(() => {
-    return () => {
-      // Cleanup all Blob URLs on unmount
-      blobUrlsRef.current.forEach(url => {
-        try {
-          URL.revokeObjectURL(url);
-        } catch (e) {
-          console.error("Error revoking object URL:", e);
-        }
-      });
-    };
+    // La lista è sempre lo stesso array: gli upload vi aggiungono soltanto.
+    const urls = blobUrlsRef.current;
+    // Differito: il salvataggio finale della bozza deve poter leggere le foto
+    // appena caricate.
+    return () => { setTimeout(() => urls.forEach(url => URL.revokeObjectURL(url)), 5000); };
   }, []);
 
   const handleBackgroundUpload = useCallback((e) => {
@@ -97,11 +92,6 @@ export function useCanvasElements() {
 
   const removeBackgroundImage = useCallback((id) => {
     setBackgroundImages(prev => {
-      const imageToRemove = prev.find(image => image.id === id);
-      if (imageToRemove && imageToRemove.src && imageToRemove.src.startsWith('blob:')) {
-        URL.revokeObjectURL(imageToRemove.src);
-        blobUrlsRef.current = blobUrlsRef.current.filter(url => url !== imageToRemove.src);
-      }
       return prev.filter(image => image.id !== id);
     });
     setSelectedBackground(prev => prev === id ? null : prev);
@@ -109,11 +99,6 @@ export function useCanvasElements() {
 
   const removeLogo = useCallback((id) => {
     setLogos(prev => {
-      const logoToRemove = prev.find(logo => logo.id === id);
-      if (logoToRemove && logoToRemove.src && logoToRemove.src.startsWith('blob:')) {
-        URL.revokeObjectURL(logoToRemove.src);
-        blobUrlsRef.current = blobUrlsRef.current.filter(url => url !== logoToRemove.src);
-      }
       return prev.filter(logo => logo.id !== id);
     });
     setSelectedLogo(prev => prev === id ? null : prev);
@@ -142,7 +127,7 @@ export function useCanvasElements() {
       const itemIndex = prevItems.findIndex(i => i.id === item.id);
       if (itemIndex === -1) return prevItems;
       const updatedItems = [...prevItems];
-      const updatedItem = { ...updatedItems[itemIndex] };
+      const updatedItem = { ...updatedItems[itemIndex], position: { ...updatedItems[itemIndex].position } };
       if (direction === 'left') updatedItem.position.x -= step;
       else if (direction === 'right') updatedItem.position.x += step;
       else if (direction === 'up') updatedItem.position.y -= step;

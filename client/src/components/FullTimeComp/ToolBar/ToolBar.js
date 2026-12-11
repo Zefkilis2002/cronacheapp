@@ -1,10 +1,8 @@
-// Toolbar.js
+// Barra comandi di FullTime: stessi comandi di sempre (logo 1, logo 2, logo
+// competizione, immagine di sfondo, punteggi) sul componente comune.
 import React from 'react';
-import './ToolBar.css';
-/**
- * Riceve in props le funzioni di controllo già definite nel parent (ad esempio FullTimeResults),
- * come moveLogo, resizeLogo, increaseImageSize, decreaseImageSize, setScore1Y, setScore2Y.
- */
+import EditorToolbar, { KEYS, moveGroup } from '../../ui/EditorToolbar';
+
 const Toolbar = ({
   moveLogo,
   resizeLogo,
@@ -14,59 +12,34 @@ const Toolbar = ({
   setScore2Y,
   showCompetition
 }) => {
-  return (
-    <div className="toolbar">
-      <div className="toolbar-row">
-        {/* Pulsanti per il Logo 1 */}
-        <button onClick={() => moveLogo(1, 'up')}>lg1↑</button>
-        <button onClick={() => moveLogo(1, 'down')}>lg1↓</button>
-        <button onClick={() => moveLogo(1, 'left')}>lg1←</button>
-        <button onClick={() => moveLogo(1, 'right')}>lg1→</button>
-        <button onClick={() => resizeLogo(1, 'increase')}>lg1+</button>
-        <button onClick={() => resizeLogo(1, 'decrease')}>lg1−</button>
-      </div>
+  const logo = (target, id, label, name) => ({
+    ...moveGroup({ id, label, name, move: direction => moveLogo(target, direction), resize: type => resizeLogo(target, type) }),
+    layout: 'row',
+  });
+  const moveScores = delta => {
+    setScore1Y(prev => prev + delta);
+    setScore2Y(prev => prev + delta);
+  };
 
-      <div className="toolbar-row">
-        {/* Pulsanti per il Logo 2 */}
-        <button onClick={() => moveLogo(2, 'up')}>lg2↑</button>
-        <button onClick={() => moveLogo(2, 'down')}>lg2↓</button>
-        <button onClick={() => moveLogo(2, 'left')}>lg2←</button>
-        <button onClick={() => moveLogo(2, 'right')}>lg2→</button>
-        <button onClick={() => resizeLogo(2, 'increase')}>lg2+</button>
-        <button onClick={() => resizeLogo(2, 'decrease')}>lg2−</button>
-      </div>
+  const groups = [
+    logo(1, 'logo1', 'Logo 1', 'Logo 1'),
+    logo(2, 'logo2', 'Logo 2', 'Logo 2'),
+    ...(showCompetition ? [logo('comp', 'logoC', 'Comp.', 'Logo competizione')] : []),
+    {
+      id: 'image', label: 'Img', layout: 'row', items: [
+        { id: 'img-plus', icon: 'plus', title: 'Immagine: ingrandisci (Img+)', onClick: increaseImageSize, shortcut: KEYS.plus },
+        { id: 'img-minus', icon: 'minus', title: 'Immagine: riduci (Img−)', onClick: decreaseImageSize, shortcut: KEYS.minus },
+      ],
+    },
+    {
+      id: 'score', label: 'Punteggi', layout: 'row', items: [
+        { id: 'score-up', icon: 'up', title: 'Punteggi: sposta su (↑ Y)', onClick: () => moveScores(-2), shortcut: KEYS.shiftUp },
+        { id: 'score-down', icon: 'down', title: 'Punteggi: sposta giù (↓ Y)', onClick: () => moveScores(2), shortcut: KEYS.shiftDown },
+      ],
+    },
+  ];
 
-      {showCompetition && (
-        <div className="toolbar-row">
-          {/* Pulsanti per il Logo Competizione (tabellino Generale) */}
-          <button onClick={() => moveLogo('comp', 'up')}>lgC↑</button>
-          <button onClick={() => moveLogo('comp', 'down')}>lgC↓</button>
-          <button onClick={() => moveLogo('comp', 'left')}>lgC←</button>
-          <button onClick={() => moveLogo('comp', 'right')}>lgC→</button>
-          <button onClick={() => resizeLogo('comp', 'increase')}>lgC+</button>
-          <button onClick={() => resizeLogo('comp', 'decrease')}>lgC−</button>
-        </div>
-      )}
-
-      <div className="toolbar-row">
-        {/* Pulsanti per lo sfondo (ingrandire/ridurre) e per spostare i punteggi */}
-        <button onClick={increaseImageSize}>Img+</button>
-        <button onClick={decreaseImageSize}>Img−</button>
-        <button onClick={() => {
-          setScore1Y(prev => prev - 2);
-          setScore2Y(prev => prev - 2);
-        }}>
-          ↑ Y
-        </button>
-        <button onClick={() => {
-          setScore1Y(prev => prev + 2);
-          setScore2Y(prev => prev + 2);
-        }}>
-          ↓ Y
-        </button>
-      </div>
-    </div>
-  );
+  return <EditorToolbar label="Comandi del tabellino" groups={groups} />;
 };
 
 export default Toolbar;

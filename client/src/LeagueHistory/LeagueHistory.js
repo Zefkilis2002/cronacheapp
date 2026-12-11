@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import * as htmlToImage from 'html-to-image';
 import LeagueHistoryPoster, { POSTER_WIDTH, POSTER_HEIGHT } from './LeagueHistoryPoster';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import './LeagueHistory.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 // Logo di default in basso a destra (logo del sito, bianco)
 const DEFAULT_BRAND_LOGO = '/logosito/Logo_CE_bianco.svg';
@@ -95,11 +96,13 @@ const DEFAULT_ROWS = [
     { year: '2025/26', type: 'qualified', highlight: true }
 ];
 
+// Suffisso di sessione: gli id ripristinati da una bozza non devono ripetersi.
+const ID_SESSION = Date.now().toString(36);
 let rowIdCounter = 0;
 const makeRow = (data = {}) => {
     const type = RESULT_TYPES.find(t => t.key === data.type) || RESULT_TYPES[0];
     return {
-        id: `lh-${++rowIdCounter}`,
+        id: `lh-${ID_SESSION}-${++rowIdCounter}`,
         year: data.year || '',
         label: type.label,
         color: type.color,
@@ -142,6 +145,35 @@ const LeagueHistory = () => {
 
     const [fontFamily, setFontFamily] = useState(FONT_OPTIONS[0].value);
     const [titleFontFamily, setTitleFontFamily] = useState(FONT_OPTIONS[0].value);
+
+    // Bozza automatica, annulla/ripeti e progetti.
+    useProject('campionati', {
+        title: [title, setTitle],
+        rows: [rows, setRows],
+        defaultBadgeSrc: [defaultBadgeSrc, setDefaultBadgeSrc],
+        badgeCircle: [badgeCircle, setBadgeCircle],
+        titleLogoSrc: [titleLogoSrc, setTitleLogoSrc],
+        showTitleLogo: [showTitleLogo, setShowTitleLogo],
+        titleLogoSize: [titleLogoSize, setTitleLogoSize],
+        titleLogoX: [titleLogoX, setTitleLogoX],
+        titleLogoY: [titleLogoY, setTitleLogoY],
+        brandLogoSrc: [brandLogoSrc, setBrandLogoSrc],
+        playerSrc: [playerSrc, setPlayerSrc],
+        playerWidth: [playerWidth, setPlayerWidth],
+        playerHeight: [playerHeight, setPlayerHeight],
+        playerOffsetX: [playerOffsetX, setPlayerOffsetX],
+        playerZoom: [playerZoom, setPlayerZoom],
+        showPlayerAccents: [showPlayerAccents, setShowPlayerAccents],
+        playerAccentColor: [playerAccentColor, setPlayerAccentColor],
+        backgroundSrc: [backgroundSrc, setBackgroundSrc],
+        backgroundBlur: [backgroundBlur, setBackgroundBlur],
+        tintOpacity: [tintOpacity, setTintOpacity],
+        glowOpacity: [glowOpacity, setGlowOpacity],
+        panelOpacity: [panelOpacity, setPanelOpacity],
+        palette: [palette, setPalette],
+        fontFamily: [fontFamily, setFontFamily],
+        titleFontFamily: [titleFontFamily, setTitleFontFamily]
+    });
 
     // Scala del poster: riempie la larghezza disponibile senza mai superare
     // la dimensione di design (1 = desktop)
@@ -211,14 +243,9 @@ const LeagueHistory = () => {
                 }
             };
 
-            // html-to-image spesso "salta" immagini/font alla prima passata:
-            // passate di riscaldamento, teniamo l'ultima
-            await htmlToImage.toJpeg(container, options);
-            await htmlToImage.toJpeg(container, options);
-            const dataUrl = await htmlToImage.toJpeg(container, options);
 
             const safeName = title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'storico';
-            await saveImage(dataUrl, `campionati_${safeName}.jpg`);
+            await exportPoster(container, options, `campionati_${safeName}.jpg`);
         } catch (err) {
             console.error('Errore esportazione con html-to-image', err);
         }
@@ -275,11 +302,11 @@ const LeagueHistory = () => {
 
     const headerBar = (compact) => (
         <>
-            <h1 className={`${compact ? 'text-lg' : 'text-xl'} font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-500 tracking-wider`}>
+            <h1 className="ce-sidebar-title">
                 CAMPIONATI
             </h1>
-            <button onClick={exportImage} className="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded font-bold shadow transition-all text-sm flex items-center">
-                <i className="fa-solid fa-download mr-2" />
+            <button onClick={exportImage} className="ce-btn ce-btn--primary">
+                <Icon name="download" size={16} />
                 Download
             </button>
         </>
@@ -289,10 +316,10 @@ const LeagueHistory = () => {
         <div
             className="flex flex-col md:flex-row overflow-y-auto overflow-x-hidden md:overflow-hidden text-gray-200 leaguehistory-wrapper"
             style={{
-                fontFamily: "'Poppins', sans-serif",
-                backgroundColor: '#111827',
+                fontFamily: 'var(--ce-font)',
+                backgroundColor: 'var(--ce-bg)',
                 position: 'fixed',
-                top: '75px',
+                top: 'var(--ce-nav-h)',
                 left: 0,
                 right: 0,
                 bottom: 0,
@@ -300,14 +327,14 @@ const LeagueHistory = () => {
             }}
         >
             {/* Header mobile: titolo + download sempre raggiungibili (sticky) */}
-            <div className="md:hidden order-1 sticky top-0 z-30 p-4 border-b border-gray-800 bg-gray-950 flex justify-between items-center shrink-0">
+            <div className="md:hidden order-1 sticky top-0 z-30 ce-sidebar-head ce-panel shrink-0">
                 {headerBar(true)}
             </div>
 
             {/* Sidebar Controlli */}
-            <aside className="w-full md:w-[450px] md:h-full bg-gray-900 border-r border-gray-800 flex flex-col shadow-2xl z-20 md:overflow-hidden shrink-0 leaguehistory-sidebar order-3 md:order-none">
+            <aside className="ce-panel w-full md:w-[420px] md:h-full flex flex-col z-20 ce-sidebar-surface md:overflow-hidden shrink-0 leaguehistory-sidebar order-3 md:order-none">
 
-                <div className="hidden md:flex p-5 border-b border-gray-800 bg-gray-950 justify-between items-center shrink-0">
+                <div className="hidden md:flex ce-sidebar-head shrink-0">
                     {headerBar(false)}
                 </div>
 
@@ -573,7 +600,7 @@ const LeagueHistory = () => {
             </aside>
 
             {/* Area Principale (Preview) */}
-            <main className="md:flex-1 bg-[#050505] md:h-full md:overflow-y-auto leaguehistory-main order-2 md:order-none shrink-0 md:shrink">
+            <main className="md:flex-1 ce-stage-bg md:h-full md:overflow-y-auto leaguehistory-main order-2 md:order-none shrink-0 md:shrink">
                 <div ref={previewAreaRef} className="min-h-full flex items-center justify-center p-2 md:p-4">
                     {/* Il poster è renderizzato sempre a 1440x1800 e riscalato via
                         transform: su mobile è identico al desktop, solo più piccolo */}

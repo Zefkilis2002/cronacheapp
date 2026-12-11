@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import * as htmlToImage from 'html-to-image';
 import SpotlightPoster from './SpotlightPoster';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import './Spotlight.css';
 
@@ -94,14 +93,9 @@ const Spotlight = () => {
                 }
             };
 
-            // html-to-image spesso "salta" immagini/font alla prima passata:
-            // passate di riscaldamento, teniamo l'ultima
-            await htmlToImage.toJpeg(container, options);
-            await htmlToImage.toJpeg(container, options);
-            const dataUrl = await htmlToImage.toJpeg(container, options);
 
             const safeName = (roles.starPlayer.surname || 'spotlight').replace(/[^a-z0-9]/gi, '_').toLowerCase();
-            await saveImage(dataUrl, `spotlight_${safeName}.jpg`);
+            await exportPoster(container, options, `spotlight_${safeName}.jpg`);
         } catch (err) {
             console.error('Errore esportazione con html-to-image', err);
         }

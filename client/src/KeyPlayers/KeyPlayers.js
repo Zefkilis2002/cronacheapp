@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import * as htmlToImage from 'html-to-image';
 import KeyPlayersPoster, { POSTER_WIDTH, POSTER_HEIGHT } from './KeyPlayersPoster';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import './KeyPlayers.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 // Logo di default in alto a sinistra (logo del sito, bianco)
 const DEFAULT_BRAND_LOGO = '/logosito/Logo_CE_bianco.svg';
@@ -148,6 +149,22 @@ const KeyPlayers = () => {
     const [fontFamily, setFontFamily] = useState(FONT_OPTIONS[0].value);
     const [subFontFamily, setSubFontFamily] = useState(SUB_FONT_OPTIONS[0].value);
 
+    // Bozza automatica, annulla/ripeti e progetti.
+    useProject('keyplayers', {
+        sections: [sections, setSections],
+        brandLogoSrc: [brandLogoSrc, setBrandLogoSrc],
+        brandPosition: [brandPosition, setBrandPosition],
+        defaultCrestSrc: [defaultCrestSrc, setDefaultCrestSrc],
+        pillColor: [pillColor, setPillColor],
+        pillTextColor: [pillTextColor, setPillTextColor],
+        nameColor: [nameColor, setNameColor],
+        shapeColor: [shapeColor, setShapeColor],
+        separatorColor: [separatorColor, setSeparatorColor],
+        separatorSize: [separatorSize, setSeparatorSize],
+        fontFamily: [fontFamily, setFontFamily],
+        subFontFamily: [subFontFamily, setSubFontFamily]
+    });
+
     // Scala del poster: riempie la larghezza disponibile senza mai superare
     // la dimensione di design (1 = desktop)
     // maxScale < 1: l'anteprima resta identica in proporzioni ma viene
@@ -206,11 +223,6 @@ const KeyPlayers = () => {
                 }
             };
 
-            // html-to-image spesso "salta" immagini/font alla prima passata:
-            // passate di riscaldamento, teniamo l'ultima
-            await htmlToImage.toJpeg(container, options);
-            await htmlToImage.toJpeg(container, options);
-            const dataUrl = await htmlToImage.toJpeg(container, options);
 
             const safeName = sections
                 .map(s => s.lastName)
@@ -218,7 +230,7 @@ const KeyPlayers = () => {
                 .join('_')
                 .replace(/[^a-z0-9_]/gi, '')
                 .toLowerCase() || 'keyplayers';
-            await saveImage(dataUrl, `keyplayers_${safeName}.jpg`);
+            await exportPoster(container, options, `keyplayers_${safeName}.jpg`);
         } catch (err) {
             console.error('Errore esportazione con html-to-image', err);
         }
@@ -275,11 +287,11 @@ const KeyPlayers = () => {
 
     const headerBar = (compact) => (
         <>
-            <h1 className={`${compact ? 'text-lg' : 'text-xl'} font-bold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-blue-500 tracking-wider`}>
+            <h1 className="ce-sidebar-title">
                 KEY PLAYERS
             </h1>
-            <button onClick={exportImage} className="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded font-bold shadow transition-all text-sm flex items-center">
-                <i className="fa-solid fa-download mr-2" />
+            <button onClick={exportImage} className="ce-btn ce-btn--primary">
+                <Icon name="download" size={16} />
                 Download
             </button>
         </>
@@ -289,10 +301,10 @@ const KeyPlayers = () => {
         <div
             className="flex flex-col md:flex-row overflow-y-auto overflow-x-hidden md:overflow-hidden text-gray-200 keyplayers-wrapper"
             style={{
-                fontFamily: "'Poppins', sans-serif",
-                backgroundColor: '#111827',
+                fontFamily: 'var(--ce-font)',
+                backgroundColor: 'var(--ce-bg)',
                 position: 'fixed',
-                top: '75px',
+                top: 'var(--ce-nav-h)',
                 left: 0,
                 right: 0,
                 bottom: 0,
@@ -300,14 +312,14 @@ const KeyPlayers = () => {
             }}
         >
             {/* Header mobile: titolo + download sempre raggiungibili (sticky) */}
-            <div className="md:hidden order-1 sticky top-0 z-30 p-4 border-b border-gray-800 bg-gray-950 flex justify-between items-center shrink-0">
+            <div className="md:hidden order-1 sticky top-0 z-30 ce-sidebar-head ce-panel shrink-0">
                 {headerBar(true)}
             </div>
 
             {/* Sidebar Controlli */}
-            <aside className="w-full md:w-[450px] md:h-full bg-gray-900 border-r border-gray-800 flex flex-col shadow-2xl z-20 md:overflow-hidden shrink-0 keyplayers-sidebar order-3 md:order-none">
+            <aside className="ce-panel w-full md:w-[420px] md:h-full flex flex-col z-20 ce-sidebar-surface md:overflow-hidden shrink-0 keyplayers-sidebar order-3 md:order-none">
 
-                <div className="hidden md:flex p-5 border-b border-gray-800 bg-gray-950 justify-between items-center shrink-0">
+                <div className="hidden md:flex ce-sidebar-head shrink-0">
                     {headerBar(false)}
                 </div>
 
@@ -497,7 +509,7 @@ const KeyPlayers = () => {
             </aside>
 
             {/* Area Principale (Preview) */}
-            <main className="md:flex-1 bg-[#050505] md:h-full md:overflow-y-auto keyplayers-main order-2 md:order-none shrink-0 md:shrink">
+            <main className="md:flex-1 ce-stage-bg md:h-full md:overflow-y-auto keyplayers-main order-2 md:order-none shrink-0 md:shrink">
                 <div ref={previewAreaRef} className="min-h-full flex items-center justify-center p-2 md:p-4">
                     {/* Il poster è renderizzato sempre a 1440x1800 e riscalato via
                         transform: su mobile è identico al desktop, solo più piccolo */}

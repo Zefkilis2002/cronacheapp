@@ -215,8 +215,8 @@ const LogoFetcher = ({ onLogoSelect, onClose, searchMode = 'team' }) => {
   };
 
   return (
-    <div className="logo-fetcher-overlay">
-      <div className="logo-fetcher-modal modern-mode" role="dialog" aria-modal="true" aria-label={isCompetition ? 'Trova Competizione' : 'Trova Logo'}>
+    <div className="logo-fetcher-overlay" onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
+      <div className="logo-fetcher-modal modern-mode ce-panel" role="dialog" aria-modal="true" aria-label={isCompetition ? 'Trova Competizione' : 'Trova Logo'}>
         <h3>{isCompetition ? 'Trova Competizione' : 'Trova Logo'}</h3>
         <p className="instruction">
           {isCompetition ? 'Cerca per paese (es. Portogallo, Italia) 🏆' : 'Ricerca Globale (Club & Nazionali) 🌍'}
@@ -232,11 +232,11 @@ const LogoFetcher = ({ onLogoSelect, onClose, searchMode = 'team' }) => {
             aria-label={isCompetition ? 'Cerca competizione' : 'Cerca squadra'}
             autoFocus
           />
-          {loading && <div className="spinner-small">⏳</div>}
+          {loading && <div className="spinner-small" role="status" aria-label="Ricerca in corso" />}
         </div>
 
         {slowHint && loading && (
-          <div className="error-msg" style={{ color: '#f0ad4e' }}>
+          <div className="error-msg warning" role="status">
             ⏳ Sto svegliando il server... la prima ricerca può richiedere fino a 40s.
           </div>
         )}
@@ -260,7 +260,7 @@ const LogoFetcher = ({ onLogoSelect, onClose, searchMode = 'team' }) => {
         )}
 
         <div className="simple-actions">
-          <button className="cancel-btn" onClick={onClose}>
+          <button className="cancel-btn ce-btn" onClick={onClose}>
             Chiudi
           </button>
         </div>

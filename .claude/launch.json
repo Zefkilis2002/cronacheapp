@@ -14,6 +14,12 @@
       "runtimeArgs": ["server/server.js"],
       "port": 5000,
       "autoPort": true
+    },
+    {
+      "name": "build",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["client/scripts/serve-build.cjs", "client/build", "4173"],
+      "port": 4173
     }
   ]
 }

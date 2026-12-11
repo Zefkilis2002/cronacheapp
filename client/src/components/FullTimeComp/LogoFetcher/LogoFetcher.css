@@ -1,224 +1,128 @@
+/* Finestra di ricerca loghi (FullTime e News), sui token di ui.css. */
 .logo-fetcher-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.8);
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  inset: 0;
   z-index: 2000;
-  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 3, 14, .75);
 }
 
 .logo-fetcher-modal {
-  background: #1e1e1e;
-  padding: 25px;
-  border-radius: 16px;
-  width: 400px;
-  color: white;
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  box-shadow: 0 15px 35px rgba(0,0,0,0.6);
-  border: 1px solid #333;
+  gap: var(--ce-space-3);
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  padding: var(--ce-space-5);
+  border: 1px solid var(--ce-border-strong);
+  border-radius: 16px;
+  background: var(--ce-surface);
+  box-shadow: var(--ce-shadow);
+  color: var(--ce-text);
+  text-align: left;
+  animation: ce-in .14s var(--ce-ease);
 }
 
-.logo-fetcher-modal.modern-mode {
-  text-align: center;
-}
+.logo-fetcher-modal h3 { margin: 0; color: var(--ce-text); font: 700 18px/1.25 var(--ce-font); text-transform: none; letter-spacing: 0; }
+.logo-fetcher-modal .instruction { margin: 0; color: var(--ce-muted); font: 400 13px/1.45 var(--ce-font); }
+.logo-fetcher-modal .search-container { position: relative; width: 100%; }
 
-.logo-fetcher-modal h3 {
-  margin: 0;
-  color: #fff;
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-
-.instruction {
-  font-size: 0.9rem;
-  color: #aaa;
-  margin: 0 0 10px;
-  line-height: 1.4;
-}
-
-.search-container {
-  position: relative;
+.logo-fetcher-modal .modern-input {
   width: 100%;
+  min-height: 48px;
+  padding-left: 42px;
+  padding-right: 42px;
+  font-size: 15px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238891b8' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 14px center;
 }
 
-.modern-input {
-  padding: 14px 14px 14px 40px;
-  border-radius: 10px;
-  border: 1px solid #444;
-  background: #252525 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>') no-repeat 14px center;
-  color: white;
-  font-size: 1.05rem;
-  width: 100%;
-  box-sizing: border-box;
-  transition: all 0.3s ease;
-}
-
-.modern-input:focus {
-  outline: none;
-  border-color: #007bff;
-  background-color: #2a2a2a;
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
-}
-
-.spinner-small {
+.logo-fetcher-modal .spinner-small {
   position: absolute;
   right: 14px;
   top: 50%;
-  transform: translateY(-50%);
-  font-size: 1.1rem;
-  animation: spin 1.5s linear infinite;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border: 2.5px solid var(--ce-surface-3);
+  border-top-color: var(--ce-accent);
+  border-radius: 50%;
+  animation: lf-spin .7s linear infinite;
 }
 
-@keyframes spin {
-  from { transform: translateY(-50%) rotate(0deg); }
-  to { transform: translateY(-50%) rotate(360deg); }
-}
+@keyframes lf-spin { to { transform: rotate(360deg); } }
 
-.results-dropdown {
-  list-style: none;
+.logo-fetcher-modal .results-dropdown {
+  max-height: 300px;
   margin: 0;
-  padding: 0;
-  background: #252525;
-  border-radius: 10px;
-  border: 1px solid #444;
-  max-height: 250px;
-  overflow-y: auto;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-  text-align: left;
-}
-
-/* Custom Scrollbar for Dropdown */
-.results-dropdown::-webkit-scrollbar {
-  width: 8px;
-}
-.results-dropdown::-webkit-scrollbar-track {
-  background: #1e1e1e;
-  border-radius: 10px;
-}
-.results-dropdown::-webkit-scrollbar-thumb {
-  background: #555;
-  border-radius: 10px;
-}
-.results-dropdown::-webkit-scrollbar-thumb:hover {
-  background: #777;
-}
-
-.result-item {
-  display: flex;
-  align-items: center;
-  padding: 12px 15px;
-  gap: 15px;
-  cursor: pointer;
-  transition: background 0.2s;
-  border-bottom: 1px solid #333;
-}
-
-.result-item:last-child {
-  border-bottom: none;
-}
-
-.result-item:hover {
-  background: #333;
-}
-
-.logo-wrapper {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.logo-skeleton {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #2a2a2a 25%, #383838 50%, #2a2a2a 75%);
-  background-size: 200% 100%;
-  animation: skeleton-pulse 1.5s infinite linear;
-}
-
-@keyframes skeleton-pulse {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
-.result-logo {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
   padding: 4px;
-  opacity: 0;
-  transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius-s);
+  background: var(--ce-bg-raised);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ce-surface-3) transparent;
 }
 
-.result-logo.loaded {
-  opacity: 1;
-}
-
-.result-info {
+.logo-fetcher-modal .result-item {
   display: flex;
-  flex-direction: column;
-}
-
-.result-name {
-  font-weight: 600;
-  font-size: 1rem;
-  color: #fff;
-}
-
-.result-country {
-  font-size: 0.8rem;
-  color: #aaa;
-}
-
-.error-msg {
-  color: #ff6b6b;
-  font-size: 0.9rem;
-  background: rgba(255, 107, 107, 0.1);
-  padding: 10px;
-  border-radius: 8px;
-  text-align: center;
-  border: 1px solid rgba(255, 107, 107, 0.3);
-}
-
-.simple-actions {
-  display: flex;
-  justify-content: center;
-  margin-top: 10px;
-}
-
-.cancel-btn {
-  background: #333;
-  color: #ddd;
-  border: 1px solid #444;
-  padding: 10px 20px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 10px;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 0.95rem;
-  font-weight: 500;
-  transition: all 0.2s;
+  transition: background-color .12s;
 }
 
-.cancel-btn:hover {
-  background: #444;
-  color: white;
+.logo-fetcher-modal .result-item:hover { background: var(--ce-surface-2); }
+.logo-fetcher-modal .result-item:focus-visible { outline: 2px solid var(--ce-accent); outline-offset: -2px; }
+
+.logo-fetcher-modal .logo-wrapper { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; }
+
+.logo-fetcher-modal .logo-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ce-surface), var(--ce-surface-3), var(--ce-surface));
+  background-size: 200% 100%;
+  animation: ce-shimmer 1.2s linear infinite;
+}
+
+.logo-fetcher-modal .result-logo {
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+.logo-fetcher-modal .result-logo.loaded { opacity: 1; }
+.logo-fetcher-modal .result-info { display: flex; flex-direction: column; min-width: 0; }
+.logo-fetcher-modal .result-name { color: var(--ce-text); font: 600 14px/1.3 var(--ce-font); }
+
+.logo-fetcher-modal .error-msg {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 107, 122, .45);
+  border-left: 3px solid var(--ce-danger);
+  border-radius: var(--ce-radius-s);
+  background: var(--ce-danger-soft);
+  color: var(--ce-text);
+  font: 400 13px/1.45 var(--ce-font);
+}
+
+.logo-fetcher-modal .error-msg.warning { border-color: rgba(255, 200, 87, .4); border-left-color: var(--ce-warning); background: rgba(255, 200, 87, .08); }
+.logo-fetcher-modal .simple-actions { display: flex; justify-content: flex-end; }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-fetcher-modal, .logo-fetcher-modal .logo-skeleton { animation: none; }
+  .logo-fetcher-modal .spinner-small { animation-duration: 2s; }
 }

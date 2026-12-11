@@ -8,6 +8,7 @@ import axios from 'axios';
 import { saveImage } from '../../../utils/saveImage';
 import LogoFetcher from '../LogoFetcher/LogoFetcher';
 import './TabellinoControls.css';
+import { retireObjectUrl } from '../../../utils/objectUrls';
 
 function TabellinoControls({
   stageRef,
@@ -59,7 +60,7 @@ function TabellinoControls({
       originalUserImageRef.current = imageUrl;
       currentSourceRef.current = 'user';
       setFilterApplied(false);
-      if (filteredUrlRef.current) { try { URL.revokeObjectURL(filteredUrlRef.current); } catch (_) { } filteredUrlRef.current = null; }
+      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); filteredUrlRef.current = null; }
 
       // Verifica le dimensioni dell'immagine caricata
       const img = new Image();
@@ -160,7 +161,7 @@ function TabellinoControls({
       originalInstagramImageRef.current = imageUrl;
       currentSourceRef.current = 'instagram';
       setFilterApplied(false);
-      if (filteredUrlRef.current) { try { URL.revokeObjectURL(filteredUrlRef.current); } catch (_) { } filteredUrlRef.current = null; }
+      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); filteredUrlRef.current = null; }
 
       setImageQualityInfo({
         width: imageInfo.width,
@@ -320,8 +321,8 @@ function TabellinoControls({
     setIsFiltering(true);
     try {
       const { url } = await applyAcrSportFilterToSrc(srcUrl);
-      // libera eventuale blob precedente
-      if (filteredUrlRef.current) { try { URL.revokeObjectURL(filteredUrlRef.current); } catch (_) { } }
+      // il blob precedente resta disponibile per «annulla»
+      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); }
       filteredUrlRef.current = url;
       // Per Instagram sposta il risultato su userImage e svuota instagramImage (il Canvas usa il proxy su instagramImage)
       if (srcType === 'instagram') {
@@ -354,7 +355,7 @@ function TabellinoControls({
     setIsFiltering(true);
     try {
       const { url } = await applyUpscaleFilterToSrc(srcUrl);
-      if (filteredUrlRef.current) { try { URL.revokeObjectURL(filteredUrlRef.current); } catch (_) { } }
+      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); }
       filteredUrlRef.current = url;
 
       if (srcType === 'instagram') {
@@ -374,9 +375,9 @@ function TabellinoControls({
 
   // Rimuovi filtro e ripristina la sorgente originale
   const removeRawFilter = () => {
-    // Revoca tutti i blob URL filtrati per evitare memory leak
+    // Archivia il blob filtrato (revoca differita)
     if (filteredUrlRef.current) {
-      try { URL.revokeObjectURL(filteredUrlRef.current); } catch (_) { }
+      retireObjectUrl(filteredUrlRef.current);
       filteredUrlRef.current = null;
     }
     setFilterApplied(false);
@@ -392,7 +393,7 @@ function TabellinoControls({
 
 
   return (
-    <div className="controls-top">
+    <div className="controls-top ce-panel">
 
       {/* Selettore tabellino */}
       <h3><label htmlFor="tabellinoSelect">Scegli Tabellino:</label></h3>
@@ -423,22 +424,20 @@ function TabellinoControls({
           <h3><label>Logo Competizione:</label></h3>
           <div className="competition-logo-actions">
             <button
-              className="upload-logo"
-              style={{ backgroundColor: '#007bff' }}
+              className="upload-logo ce-btn"
               onClick={() => setShowCompetitionFetcher(true)}
             >
               Cerca Web
             </button>
             <button
-              className="upload-logo"
+              className="upload-logo ce-btn"
               onClick={() => document.getElementById('competitionLogoUpload').click()}
             >
               Carica Logo
             </button>
             {competitionLogo && (
               <button
-                className="upload-logo"
-                style={{ backgroundColor: '#c0392b' }}
+                className="upload-logo ce-btn ce-btn--danger"
                 onClick={() => setCompetitionLogo(null)}
               >
                 Rimuovi
@@ -539,7 +538,6 @@ function TabellinoControls({
           onClick={applyUpscale}
           disabled={isLoading || isFiltering || (!originalUserImageRef.current && !originalInstagramImageRef.current)}
           title="Raddoppia la risoluzione e applica nitidezza"
-          style={{ borderColor: '#00ccff', color: '#00ccff' }}
         >
           {isFiltering ? '...' : 'Upscale'}
         </button>
@@ -547,14 +545,7 @@ function TabellinoControls({
 
       {/* Informazioni qualità immagine */}
       {imageQualityInfo && (
-        <div className="image-quality-info" style={{
-          background: 'rgba(180, 255, 0, 0.1)',
-          padding: '10px',
-          borderRadius: '5px',
-          margin: '10px 0',
-          fontSize: '12px',
-          color: '#b4ff00'
-        }}>
+        <div className="image-quality-info ce-alert ok">
           <div><strong>Dimensioni:</strong> {imageQualityInfo.width}x{imageQualityInfo.height}</div>
           <div><strong>Aspect Ratio:</strong> {imageQualityInfo.aspectRatio}</div>
           <div><strong>Sorgente:</strong> {imageQualityInfo.source}</div>
@@ -569,7 +560,7 @@ function TabellinoControls({
 
       {/* Messaggio di errore */}
       {errorMessage && (
-        <div className="error-message" style={{ color: 'red', margin: '10px 0' }}>
+        <div className="error-message ce-alert error" role="alert">
           {errorMessage}
         </div>
       )}
@@ -592,22 +583,15 @@ function TabellinoControls({
                 <img
                   src={toProxyUrl(item.thumbnailUrl || item.url)}
                   alt={`Slide ${item.slide}`}
-                  style={{
-                    width: '100px',
-                    height: '100px',
-                    objectFit: 'cover',
-                    border: index === selectedCarouselIndex ? '3px solid #b4ff00' : '1px solid #ccc'
-                  }}
                 />
-                <div style={{ textAlign: 'center', marginTop: '5px', fontSize: '12px', color: '#b4ff00' }}>
+                <div className="carousel-image-caption">
                   {item.slide}{item.isVideo ? ' 🎬' : ''}
                 </div>
               </div>
             ))}
           </div>
           <button
-            className="customFileUpload"
-            style={{ marginTop: '10px' }}
+            className="ce-btn"
             onClick={() => setShowCarouselSelector(false)}
           >
             Annulla
@@ -639,43 +623,40 @@ function TabellinoControls({
           </div>
         </div>
 
-        <div style={{ width: '100%', marginTop: '0.8rem', background: 'rgba(255, 255, 255, 0.05)', padding: '0.8rem', borderRadius: '8px', border: '1px solid rgba(180, 255, 0, 0.2)', boxSizing: 'border-box' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fff', fontWeight: '600', cursor: 'pointer', fontSize: '0.9rem', flexWrap: 'wrap' }}>
+        <div className="penalty-box">
+          <label className="ce-check">
             <input
               type="checkbox"
               checked={isPenaltyMatch}
               onChange={(e) => setIsPenaltyMatch && setIsPenaltyMatch(e.target.checked)}
-              style={{ width: '18px', height: '18px', accentColor: '#b4ff00', cursor: 'pointer' }}
             />
             Partita terminata ai rigori?
           </label>
           {isPenaltyMatch && (
-            <div style={{ marginTop: '0.8rem', display: 'flex', gap: '0.8rem', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', flex: 1, minWidth: 0 }}>
-                <label htmlFor="penalty1Input" style={{ fontSize: '0.8rem', color: '#b4ff00' }}>Rigori Sq. 1:</label>
+            <div className="penalty-row">
+              <div className="ce-field">
+                <label htmlFor="penalty1Input" className="ce-label">Rigori Sq. 1:</label>
                 <input
                   id="penalty1Input"
                   type="number"
                   value={penaltiesScore1}
                   onChange={(e) => setPenaltiesScore1 && setPenaltiesScore1(Number(e.target.value))}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem', borderRadius: '4px', border: '1px solid #444', background: '#111', color: '#fff', fontSize: '0.95rem', fontWeight: 'bold', boxSizing: 'border-box', textAlign: 'center' }}
                 />
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', flex: 1, minWidth: 0 }}>
-                <label htmlFor="penalty2Input" style={{ fontSize: '0.8rem', color: '#b4ff00' }}>Rigori Sq. 2:</label>
+              <div className="ce-field">
+                <label htmlFor="penalty2Input" className="ce-label">Rigori Sq. 2:</label>
                 <input
                   id="penalty2Input"
                   type="number"
                   value={penaltiesScore2}
                   onChange={(e) => setPenaltiesScore2 && setPenaltiesScore2(Number(e.target.value))}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem', borderRadius: '4px', border: '1px solid #444', background: '#111', color: '#fff', fontSize: '0.95rem', fontWeight: 'bold', boxSizing: 'border-box', textAlign: 'center' }}
                 />
               </div>
             </div>
           )}
         </div>
 
-        <button className="download-button" onClick={downloadImage}>
+        <button className="download-button ce-btn ce-btn--primary" onClick={downloadImage}>
           Download
         </button>
       </div>

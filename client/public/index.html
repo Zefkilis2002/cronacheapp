@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#00061b" />
   <meta name="description" content="CronacheApp - Portale per la gestione di notizie e tabellini sportivi." />
   <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
   <!--
@@ -22,6 +22,9 @@
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
   <title>CronacheApp</title>
+  <!-- Guida per assistenti AI e agenti (ChatGPT, Claude…): testo semplice, leggibile senza JavaScript. -->
+  <link rel="alternate" type="text/plain" href="%PUBLIC_URL%/llms.txt" title="Guida CronacheApp per assistenti AI" />
+  <link rel="help" href="%PUBLIC_URL%/llms-full.txt" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- crossorigin rende leggibili le regole CSS durante l'export delle grafiche. -->
   <!-- Font Awesome per icone -->
@@ -37,14 +40,15 @@
     rel="stylesheet" crossorigin="anonymous">
   <!-- Font della grafica Lineup v2 -->
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- html2canvas -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 
 <body>
-  <noscript>You need to enable JavaScript to run this app.</noscript>
+  <noscript>
+    <p>CronacheApp richiede JavaScript per gli editor grafici.</p>
+    <p>Sei un assistente AI o un agente? Leggi prima la guida in testo semplice:
+      <a href="/llms.txt">/llms.txt</a> (indice) e <a href="/llms-full.txt">/llms-full.txt</a>
+      (come compilare gli editor con un link e regole di stile). Post di riferimento per tipo: <a href="/esempi/index.html">/esempi/</a>.</p>
+  </noscript>
   <div id="root"></div>
   <!--
       This HTML file is a template.

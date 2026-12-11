@@ -3,16 +3,7 @@ import './FlashscoreImport.css';
 import { findTeamLogo } from '../../../utils/LogoConstants';
 import { resolveTeamLogo } from '../../../utils/logoSearch';
 import { requestJson } from '../../../utils/apiClient';
-
-const COMPETITIONS = [
-    { label: 'Grecia - Super League', country: 'grecia', league: 'super-league', tabellino: 'superleague.png' },
-    { label: 'Grecia - Super League 2', country: 'grecia', league: 'super-league-2', tabellino: 'superleague2.png' },
-    { label: 'Grecia - Coppa', country: 'grecia', league: 'coppa', tabellino: 'greekcup.png' },
-    { label: 'Champions League', country: 'europa', league: 'champions-league', tabellino: 'championsleague.png' },
-    { label: 'Europa League', country: 'europa', league: 'europa-league', tabellino: 'europaleague.png' },
-    { label: 'Conference League', country: 'europa', league: 'conference-league', tabellino: 'conferenceleague.png' },
-];
-
+import { COMPETITIONS } from '../../../config/competitions';
 
 const FlashscoreImport = ({ onMatchSelect, flashscoreData, setFlashscoreData }) => {
     const { matches, selectedComp, selectedMatchId } = flashscoreData;
@@ -112,7 +103,7 @@ const FlashscoreImport = ({ onMatchSelect, flashscoreData, setFlashscoreData }) 
     };
 
     return (
-        <div className="flashscore-import">
+        <div className="flashscore-import ce-panel">
             <h3 className="flashscore-title">
                 <span className="flashscore-icon">⚡</span> Importa da Flashscore
             </h3>
@@ -120,6 +111,7 @@ const FlashscoreImport = ({ onMatchSelect, flashscoreData, setFlashscoreData }) 
             <div className="flashscore-controls">
                 <select
                     className="flashscore-select"
+                    aria-label="Competizione Flashscore"
                     value={selectedComp}
                     onChange={(e) => changeCompetition(Number(e.target.value))}
                     disabled={loading}

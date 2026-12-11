@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import * as htmlToImage from 'html-to-image';
 import LineUpPoster from './LineUpPoster';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import './LineUp.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 const formationsData = {
     // --- MODULI A 4 DIFENSORI ---
@@ -190,6 +191,20 @@ const LineUp = () => {
         }));
     });
 
+    // Bozza automatica, annulla/ripeti e progetti.
+    useProject('lineup', {
+        teamName: [teamName, setTeamName],
+        subtitle: [subtitle, setSubtitle],
+        groupName: [groupName, setGroupName],
+        formation: [formation, setFormation],
+        primaryColor: [primaryColor, setPrimaryColor],
+        secondaryColor: [secondaryColor, setSecondaryColor],
+        globalScale: [globalScale, setGlobalScale],
+        teamBadgeSrc: [teamBadgeSrc, setTeamBadgeSrc],
+        decoLeftSrc: [decoLeftSrc, setDecoLeftSrc],
+        players: [players, setPlayers]
+    });
+
     // Formations change handler
     const handleFormationChange = (selectedFormation) => {
         setFormation(selectedFormation);
@@ -208,52 +223,34 @@ const LineUp = () => {
         }));
     };
 
-    const updatePlayerName = (index, value) => {
-        const newPlayers = [...players];
-        newPlayers[index].name = value.toUpperCase();
-        setPlayers(newPlayers);
+    // Aggiornamenti immutabili: bozza e annulla/ripeti confrontano i riferimenti.
+    const updatePlayer = (index, patch) => {
+        setPlayers(prev => prev.map((player, i) => (
+            i === index ? { ...player, ...(typeof patch === 'function' ? patch(player) : patch) } : player
+        )));
     };
 
-    const updatePlayerScale = (index, value) => {
-        const newPlayers = [...players];
-        newPlayers[index].scale = parseFloat(value);
-        setPlayers(newPlayers);
-    };
+    const updatePlayerName = (index, value) => updatePlayer(index, { name: value.toUpperCase() });
+
+    const updatePlayerScale = (index, value) => updatePlayer(index, { scale: parseFloat(value) });
 
     const movePlayerOffset = (index, axis, delta) => {
-        const newPlayers = [...players];
-        if (axis === 'x') {
-            newPlayers[index].offsetX = (newPlayers[index].offsetX || 0) + delta;
-        } else if (axis === 'y') {
-            newPlayers[index].offsetY = (newPlayers[index].offsetY || 0) + delta;
-        }
-        setPlayers(newPlayers);
+        const key = axis === 'x' ? 'offsetX' : 'offsetY';
+        updatePlayer(index, player => ({ [key]: (player[key] || 0) + delta }));
     };
 
     const handleImageUpload = (index, e) => {
         const input = e.target;
         if (input.files && input.files[0]) {
             const reader = new FileReader();
-            reader.onload = function (evt) {
-                const newPlayers = [...players];
-                newPlayers[index].image = evt.target.result;
-                setPlayers(newPlayers);
-            }
+            reader.onload = (evt) => updatePlayer(index, { image: evt.target.result });
             reader.readAsDataURL(input.files[0]);
         }
     };
 
-    const removeImage = (index) => {
-        const newPlayers = [...players];
-        newPlayers[index].image = null;
-        setPlayers(newPlayers);
-    };
+    const removeImage = (index) => updatePlayer(index, { image: null });
 
-    const toggleGreenGlow = (index) => {
-        const newPlayers = [...players];
-        newPlayers[index].hasGreenGlow = !newPlayers[index].hasGreenGlow;
-        setPlayers(newPlayers);
-    };
+    const toggleGreenGlow = (index) => updatePlayer(index, player => ({ hasGreenGlow: !player.hasGreenGlow }));
 
     // Generic image upload handler for badge/deco
     const handleAssetUpload = (setter) => (e) => {
@@ -291,14 +288,9 @@ const LineUp = () => {
                 }
             };
 
-            // html-to-image spesso "salta" immagini/font/filtri alla prima passata:
-            // eseguiamo alcune passate di riscaldamento e teniamo l'ultima.
-            await htmlToImage.toJpeg(container, options);
-            await htmlToImage.toJpeg(container, options);
-            const dataUrl = await htmlToImage.toJpeg(container, options);
 
             const safeName = teamName.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'formazione';
-            await saveImage(dataUrl, `lineup_${safeName}.jpg`);
+            await exportPoster(container, options, `lineup_${safeName}.jpg`);
         } catch (err) {
             console.error("Errore esportazione con html-to-image", err);
         }
@@ -308,10 +300,10 @@ const LineUp = () => {
         <div
             className="flex flex-col md:flex-row overflow-y-auto overflow-x-hidden md:overflow-hidden text-gray-200 lineup-wrapper"
             style={{
-                fontFamily: "'Poppins', sans-serif",
-                backgroundColor: "#111827",
+                fontFamily: 'var(--ce-font)',
+                backgroundColor: 'var(--ce-bg)',
                 position: "fixed",
-                top: "75px",
+                top: 'var(--ce-nav-h)',
                 left: 0,
                 right: 0,
                 bottom: 0,
@@ -319,25 +311,25 @@ const LineUp = () => {
             }}
         >
             {/* Header mobile: titolo + download sempre raggiungibili (sticky) */}
-            <div className="md:hidden order-1 sticky top-0 z-30 p-4 border-b border-gray-800 bg-gray-950 flex justify-between items-center shrink-0">
-                <h1 className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-green-500 font-[Bebas Neue] tracking-wider">
+            <div className="md:hidden order-1 sticky top-0 z-30 ce-sidebar-head ce-panel shrink-0">
+                <h1 className="ce-sidebar-title">
                     LINEUP CREATOR PRO
                 </h1>
-                <button onClick={exportImage} className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded font-bold shadow transition-all text-sm flex items-center">
-                    <i className="fa-solid fa-download mr-2" />
+                <button onClick={exportImage} className="ce-btn ce-btn--primary">
+                    <Icon name="download" size={16} />
                     Download
                 </button>
             </div>
 
             {/* Sidebar Controlli */}
-            <aside className="w-full md:w-[450px] md:h-full bg-gray-900 border-r border-gray-800 flex flex-col shadow-2xl z-20 md:overflow-hidden shrink-0 lineup-sidebar order-3 md:order-none">
+            <aside className="ce-panel w-full md:w-[420px] md:h-full flex flex-col z-20 ce-sidebar-surface md:overflow-hidden shrink-0 lineup-sidebar order-3 md:order-none">
 
-                <div className="hidden md:flex p-5 border-b border-gray-800 bg-gray-950 justify-between items-center shrink-0">
-                    <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-green-500 font-[Bebas Neue] tracking-wider">
+                <div className="hidden md:flex ce-sidebar-head shrink-0">
+                    <h1 className="ce-sidebar-title">
                         LINEUP CREATOR PRO
                     </h1>
-                    <button onClick={exportImage} className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded font-bold shadow transition-all text-sm flex items-center">
-                        <i className="fa-solid fa-download mr-2" />
+                    <button onClick={exportImage} className="ce-btn ce-btn--primary">
+                        <Icon name="download" size={16} />
                         Download
                     </button>
                 </div>
@@ -594,7 +586,7 @@ const LineUp = () => {
             </aside>
 
             {/* Area Principale (Preview) */}
-            <main className="md:flex-1 bg-[#050505] md:h-full md:overflow-y-auto lineup-main order-2 md:order-none shrink-0 md:shrink">
+            <main className="md:flex-1 ce-stage-bg md:h-full md:overflow-y-auto lineup-main order-2 md:order-none shrink-0 md:shrink">
                 <div ref={previewAreaRef} className="min-h-full flex items-center justify-center p-2 md:p-4">
                     {/* Il poster è renderizzato sempre a 600x800 e riscalato via
                         transform: su mobile è identico al desktop, solo più piccolo */}
