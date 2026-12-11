@@ -1,3 +1,5 @@
+import { FORMATS, getExportSettings } from './exportSettings';
+
 // Always restore the preview, including when CORS or an unloaded asset makes
 // Konva throw during export.
 export function exportStage(stage, { width, height, hiddenNodes = [], ...options }) {
@@ -9,7 +11,7 @@ export function exportStage(stage, { width, height, hiddenNodes = [], ...options
     stage.scale({ x: 1, y: 1 });
     stage.size({ width, height });
     stage.batchDraw();
-    return stage.toDataURL({ x: 0, y: 0, width, height, pixelRatio: 2, mimeType: 'image/jpeg', quality: 0.95, ...options });
+    return stage.toDataURL({ x: 0, y: 0, width, height, pixelRatio: 2, quality: 0.95, ...options, mimeType: FORMATS[getExportSettings().format].mime });
   } finally {
     stage.scale(scale);
     stage.size(size);

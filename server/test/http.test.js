@@ -27,3 +27,13 @@ for (const path of [
     assert.ok([400, 403].includes(res.status));
   });
 }
+
+test('costly endpoints are rate limited per client', async () => {
+  const statuses = [];
+  for (let index = 0; index < 21; index++) {
+    const res = await fetch(base + '/api/generate-bio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    statuses.push(res.status);
+  }
+  assert.ok(statuses.slice(0, 20).every(status => status !== 429));
+  assert.equal(statuses[20], 429);
+});

@@ -1,392 +1,173 @@
-/* Container dei controlli superiori */
+/* Pannello "Generale" di FullTime, sui token del design system (ui.css). */
 .controls-top {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--ce-space-4);
   width: 100%;
-  max-width: 100%;
-  padding: 1.5rem;
-  background-color: #1e1e2d;
-  border-radius: 25px;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.4);
-  margin-bottom: 0.5rem;
-  box-sizing: border-box;
+  padding: var(--ce-space-5);
+  margin-bottom: var(--ce-space-2);
+  background: var(--ce-surface);
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius);
+  text-align: left;
 }
 
-/* Selettore dei tabellini */
-#tabellinoSelect {
-  font-size: 1.1rem;
-  color: #ffffff;
-  border-radius: 25px;
-  margin-top: -1rem;
-  width: 100%;
-  padding: 0.8rem 1rem;
-  box-sizing: border-box;
-}
-
-/* Sezione Logo Competizione (tabellino Generale) */
-.competition-logo-section {
-  width: 100%;
-  margin-top: -0.5rem;
-  padding: 1rem;
-  background: rgba(180, 255, 0, 0.06);
-  border: 1px solid rgba(180, 255, 0, 0.25);
-  border-radius: 12px;
-  box-sizing: border-box;
-}
-
+/* Titoli di sezione */
+.controls-top h3,
 .competition-logo-section h3 {
-  margin: 0 0 0.6rem 0;
-  color: #b4ff00;
-  font-size: 1rem;
+  margin: 0 0 calc(-1 * var(--ce-space-2));
+  color: var(--ce-muted);
+  font: 700 11px/1.3 var(--ce-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
 
-.competition-logo-actions {
+.controls-top h3 label { color: inherit; font: inherit; margin: 0; }
+
+#tabellinoSelect { width: 100%; }
+
+/* Logo competizione (tabellino Generale) */
+.competition-logo-section {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: var(--ce-space-3);
+  padding: var(--ce-space-4);
+  background: var(--ce-bg-raised);
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius-s);
 }
 
-.competition-logo-actions .upload-logo {
-  flex: 1 1 auto;
-  min-width: 110px;
-  padding: 0.6rem 0.8rem;
-  border: none;
-  border-radius: 8px;
-  background-color: #2d7d2d;
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-}
+.competition-logo-section h3 { margin: 0; }
+.competition-logo-actions { display: flex; flex-wrap: wrap; gap: var(--ce-space-2); }
+.competition-logo-actions .ce-btn { flex: 1 1 110px; }
 
-/* Gruppo Input Instagram + Load */
-.instagram-container {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  margin-top: -0.8rem;
-  box-sizing: border-box;
-}
-
-.instagramInput {
-  flex: 1;
-  border: 2px solid #b4ff00;
-  border-radius: 25px;
-  padding: 0.8rem 3.5rem 0.8rem 1rem;
-  background: #00061b;
-  color: white;
-  font-size: 1rem;
-  outline: none;
-  margin: 0;
-  width: 100%;
-  box-sizing: border-box;
-}
+/* Link Instagram con pulsante di caricamento nel campo */
+.instagram-container { position: relative; display: flex; align-items: center; width: 100%; }
+.controls-top .instagramInput { width: 100%; min-height: 44px; padding-right: 52px; }
 
 .load-btn-circle {
-  position: absolute !important;
-  right: 8px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  max-width: 38px !important;
-  flex: 0 0 38px !important;
-  border-radius: 50% !important;
-  background-color: #b4ff00 !important;
-  border: none !important;
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  padding: 0 !important;
-  margin: 0 !important;
-  box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.3) !important;
-  box-sizing: border-box !important;
-  z-index: 5;
-}
-
-.load-btn-circle:hover {
-  background-color: #99d600 !important;
-  transform: translateY(-50%) scale(1.1) !important;
-}
-
-.send-icon-img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  filter: brightness(0);
-}
-
-/* Riga bottoni azioni */
-.action-buttons-row {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
-  flex-direction: row;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  margin-top: -0.5rem;
-  box-sizing: border-box;
-}
-
-.action-buttons-row>button,
-.action-buttons-row>.customFileUpload {
-  flex: 1;
-  white-space: nowrap;
-  font-size: 0.85rem;
-  padding: 0.6rem 0.2rem;
-  min-width: 0 !important;
-  margin: 0 !important;
-  display: flex;
   justify-content: center;
-  align-items: center;
-  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ce-accent);
+  color: var(--ce-accent-ink);
+  font: 700 12px var(--ce-font);
+  cursor: pointer;
+  transition: background-color .15s;
 }
 
-/* Stile specifico per i bottoni */
+.load-btn-circle:hover:not(:disabled) { background: var(--ce-accent-hover); }
+.load-btn-circle:disabled { opacity: .5; cursor: default; }
+.load-btn-circle svg { stroke: currentColor; }
+
+/* File · Filtro · Upscale */
+.action-buttons-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--ce-space-2); width: 100%; }
+
 .instagramButton,
 .customFileUpload {
-  background-color: #00061b;
-  color: #b4ff00;
-  border: 2px solid #b4ff00;
-  padding: 0.6rem 1.2rem;
-  font-size: 1rem;
-  font-weight: bold;
-  border-radius: 25px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.3);
-  text-align: center;
-  flex: 1 1 auto;
-  min-width: 140px;
-  box-sizing: border-box;
-}
-
-.instagramButton:hover,
-.customFileUpload:hover {
-  background-color: #b4ff00;
-  color: #00061b;
-  box-shadow: 0px 6px 12px rgba(180, 255, 0, 0.4);
-}
-
-/* Pulsante Download specifico */
-.download-button {
-  margin-top: 1.5rem;
-  display: inline-block;
-  background-color: #00061b;
-  color: #b4ff00;
-  border: 2px solid #b4ff00;
-  padding: 0.6rem 1.5rem;
-  font-size: 1rem;
-  font-weight: bold;
-  border-radius: 25px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.3);
-  text-align: center;
-  margin-left: auto;
-  box-sizing: border-box;
-}
-
-.download-button:hover {
-  background-color: #b4ff00;
-  color: #00061b;
-  box-shadow: 0px 6px 12px rgba(180, 255, 0, 0.4);
-}
-
-/* Sezione risultati */
-.result-inputs {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  justify-content: space-between;
+  display: inline-flex;
   align-items: center;
-  margin-top: 0.6rem;
-  width: 100%;
-  box-sizing: border-box;
+  justify-content: center;
+  min-height: var(--ce-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--ce-border-strong);
+  border-radius: var(--ce-radius-s);
+  background: var(--ce-surface-2);
+  color: var(--ce-text);
+  font: 600 13px/1.1 var(--ce-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
 }
 
-.scores-row {
-  display: flex;
-  gap: 1.5rem;
-  align-items: center;
-  box-sizing: border-box;
-}
+.instagramButton:hover:not(:disabled),
+.customFileUpload:hover:not(:disabled) { border-color: var(--ce-accent-line); background: var(--ce-surface-3); }
+.instagramButton:disabled,
+.customFileUpload:disabled { opacity: .45; cursor: default; }
+
+/* Messaggi */
+.image-quality-info strong { color: var(--ce-muted); font-weight: 600; }
+
+/* Risultato e rigori */
+.result-inputs { display: flex; flex-direction: column; gap: var(--ce-space-3); width: 100%; }
+.scores-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ce-space-3); }
+.result-group { display: flex; flex-direction: column; gap: 6px; }
 
 .result-group label {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #b4ff00;
-  margin-bottom: 0.5rem;
+  margin: 0;
+  color: var(--ce-muted);
+  font: 600 12px/1.35 var(--ce-font);
+}
+
+.controls-top .result-group input[type="number"],
+.controls-top .penalty-row input[type="number"] {
+  width: 100%;
   text-align: center;
-  display: block;
+  font-weight: 700;
+  font-size: 16px;
 }
 
-.result-group input[type="number"] {
-  width: 65px;
-  background-color: #1e1e2d;
-  color: #b4ff00;
-  border: 2px solid #b4ff00;
-  border-radius: 25px;
-  padding: 0.5rem;
-  font-size: 1rem;
-  text-align: center;
-  box-sizing: border-box;
+.penalty-box {
+  padding: var(--ce-space-3) var(--ce-space-4);
+  background: var(--ce-bg-raised);
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius-s);
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .controls-top {
-    padding: 1.2rem 1rem;
-    gap: 1.2rem;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    border-radius: 18px;
-  }
+.penalty-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ce-space-3); margin-top: var(--ce-space-3); }
+.penalty-row .ce-field { margin: 0; }
 
-  .action-buttons-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    width: 100%;
-    margin-top: 0;
-    box-sizing: border-box;
-  }
+.download-button { align-self: flex-end; min-width: 160px; }
 
-  .action-buttons-row>button,
-  .action-buttons-row>.customFileUpload,
-  .action-buttons-row>.instagramButton {
-    margin: 0 !important;
-    min-width: 0 !important;
-    width: 100%;
-    padding: 0.55rem 0.2rem;
-    font-size: 0.8rem;
-    flex: none;
-    box-sizing: border-box;
-    border-radius: 20px;
-  }
-
-  .result-inputs {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1.2rem;
-    width: 100%;
-    margin-top: 0.5rem;
-    box-sizing: border-box;
-  }
-
-  .scores-row {
-    display: flex;
-    justify-content: center;
-    gap: 2.5rem;
-    width: 100%;
-  }
-
-  .download-button {
-    width: 100%;
-    margin: 0.5rem 0 0 0;
-    padding: 0.8rem;
-    font-size: 1.05rem;
-    text-align: center;
-  }
-}
-
-/* Titoli e etichette */
-.controls-top h3 {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #b4ff00;
-  margin-bottom: 0.1rem;
-}
-
-.controls-top label {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #b4ff00;
-  margin-bottom: 0.5rem;
-}
-
-
-/* Stile per il selettore del carosello */
+/* Carosello Instagram */
 .carousel-selector {
-  background-color: #1e1e2d;
-  border-radius: 15px;
-  padding: 15px;
-  margin-top: 15px;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ce-space-3);
+  padding: var(--ce-space-4);
+  background: var(--ce-bg-raised);
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius-s);
 }
 
-.carousel-selector h4 {
-  color: #b4ff00;
-  margin-bottom: 10px;
-  font-size: 1.1rem;
-}
+.carousel-selector h4 { margin: 0; color: var(--ce-text); font: 600 13px/1.4 var(--ce-font); }
+.carousel-selector .ce-btn { align-self: flex-start; }
 
 .carousel-images {
   display: flex;
-  flex-wrap: nowrap;
-  /* Imposta lo scroll orizzontale */
+  gap: var(--ce-space-2);
   overflow-x: auto;
-  gap: 10px;
-  margin-top: 10px;
-  padding-bottom: 10px;
-  /* Spazio per la scrollbar */
-  justify-content: flex-start;
-  /* Allinea a sinistra per lo scroll */
+  padding-bottom: 6px;
   -webkit-overflow-scrolling: touch;
-  /* Scroll fluido su iOS */
-}
-
-/* Scrollbar personalizzata per il carosello */
-.carousel-images::-webkit-scrollbar {
-  height: 8px;
-}
-
-.carousel-images::-webkit-scrollbar-track {
-  background: #1e1e2d;
-  border-radius: 4px;
-}
-
-.carousel-images::-webkit-scrollbar-thumb {
-  background: #b4ff00;
-  border-radius: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ce-surface-3) transparent;
 }
 
 .carousel-image-item {
   flex: 0 0 auto;
-  /* Impedisce il restringimento */
+  width: 84px;
+  padding: 3px;
+  border: 2px solid var(--ce-border-strong);
+  border-radius: var(--ce-radius-s);
   cursor: pointer;
-  border: 2px solid #ccc;
-  padding: 2px;
-  border-radius: 8px;
-  width: 80px;
-  height: 80px;
-  overflow: hidden;
-  transition: all 0.3s ease;
+  transition: border-color .15s;
 }
 
-.carousel-image-item:hover {
-  transform: scale(1.05);
-  box-shadow: 0px 0px 8px rgba(180, 255, 0, 0.6);
-}
+.carousel-image-item:hover { border-color: var(--ce-accent-line); }
+.carousel-image-item.selected { border-color: var(--ce-accent); }
+.carousel-image-item img { display: block; width: 100%; height: 74px; object-fit: cover; border-radius: 5px; }
+.carousel-image-caption { margin-top: 4px; color: var(--ce-muted); font: 600 11px var(--ce-font); text-align: center; }
 
-.carousel-image-item.selected {
-  border: 2px solid #b4ff00;
-  box-shadow: 0px 0px 8px rgba(180, 255, 0, 0.8);
-}
-
-.carousel-image-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.resultTeam {
-  border-radius: 50px;
+@media (max-width: 768px) {
+  .controls-top { padding: var(--ce-space-4); gap: var(--ce-space-3); }
+  .download-button { align-self: stretch; }
 }

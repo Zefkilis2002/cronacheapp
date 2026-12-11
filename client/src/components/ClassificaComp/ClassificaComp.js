@@ -9,6 +9,7 @@ import { resolveWebLogos } from './logoSearch';
 import { saveImage } from '../../utils/saveImage';
 import { CLASSIFICA_LAYOUT } from '../../config/layoutConstants';
 import './ClassificaComp.css';
+import { useProject } from '../../hooks/useProject';
 
 // Costruisce le righe di default (deep copy) per una variante
 const buildDefaultRows = (variantId) =>
@@ -60,6 +61,25 @@ const ClassificaComp = () => {
   });
   const [isFetching, setIsFetching] = useState(false);
 
+  // Un ripristino (bozza, annulla, import) porta già le sue righe: l'effetto
+  // sul cambio variante non deve rigenerarle.
+  const variantRef = useRef(variantId);
+  variantRef.current = variantId;
+  const keepRowsRef = useRef(null);
+  const restoreVariant = useCallback(value => {
+    if (value !== variantRef.current) keepRowsRef.current = value;
+    setVariantId(value);
+  }, []);
+
+  // Bozza automatica, annulla/ripeti e progetti.
+  useProject('classifica', {
+    variantId: [variantId, restoreVariant],
+    rows: [rows, setRows],
+    userImage: [userImage, setUserImage],
+    imagePosition: [imagePosition, setImagePosition],
+    imageScale: [imageScale, setImageScale]
+  });
+
   const stageRef = useRef(null);
   const variant = VARIANTS[variantId];
 
@@ -104,6 +124,10 @@ const ClassificaComp = () => {
   // Cambio variante: se ho già le tabelle le riapplico (nessuna rete),
   // altrimenti torno ai default del mockup.
   useEffect(() => {
+    if (keepRowsRef.current === variantId) {
+      keepRowsRef.current = null;
+      return;
+    }
     if (standings) {
       applyDataToVariant(standings, variantId);
     } else {
@@ -215,27 +239,33 @@ const ClassificaComp = () => {
         onDownload={handleDownload}
       />
 
-      <div className="classifica-tab-header">
+      <div className="ce-tabs classifica-tabs" role="tablist" aria-label="Sezioni della classifica">
         <button
-          className={`classifica-tab-button ${activeTab === 'vision' ? 'active' : ''}`}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'vision'}
+          className={`ce-tab ${activeTab === 'vision' ? 'active' : ''}`}
           onClick={() => setActiveTab('vision')}
         >
-          VISION
+          Vision
         </button>
         <button
-          className={`classifica-tab-button ${activeTab === 'data' ? 'active' : ''}`}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'data'}
+          className={`ce-tab ${activeTab === 'data' ? 'active' : ''}`}
           onClick={() => setActiveTab('data')}
         >
-          GESTIONE DATI
+          Gestione dati
         </button>
       </div>
 
-      <div className="classifica-panel">
+      <div className="classifica-panel ce-panel">
         {activeTab === 'vision' && (
           <div style={{ width: '100%' }}>
             <div className="control-group">
               <h3>PERSONALIZZAZIONE VISIVA</h3>
-              <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+              <div className="classifica-field">
                 <select
                   value={variantId}
                   onChange={(e) => setVariantId(e.target.value)}
@@ -279,14 +309,8 @@ const ClassificaComp = () => {
                 <button
                   onClick={fetchStandings}
                   disabled={isFetching}
-                  className="neon-button"
+                  className="neon-button neon-button--primary"
                   title="Aggiorna Dati da Flashscore"
-                  style={{
-                    backgroundColor: '#b4ff00',
-                    color: '#00061b',
-                    boxShadow: '0 0 15px rgba(180, 255, 0, 0.4)',
-                    minWidth: '120px'
-                  }}
                 >
                   {isFetching ? 'ATTENDI...' : 'SET ⚡'}
                 </button>

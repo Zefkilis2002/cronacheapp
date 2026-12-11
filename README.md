@@ -36,6 +36,20 @@ npm run build
 
 `prebuild` e `prestart` copiano il runtime MediaPipe installato in `client/public/vendor/mediapipe/`. Non modificare o committare questa cartella generata.
 
+## Dashboard, progetti ed esportazione
+
+- La pagina iniziale è la dashboard; l'editor FullTime è su `/fulltime`. `Ctrl+K` cerca strumenti e progetti.
+- Ogni editor salva da solo una bozza nel browser. Il menu **Progetto** permette di salvare, esportare e importare in JSON, scegliere formato (JPG, PNG, WebP) e larghezza, e tornare al template iniziale. `Ctrl+Z` e `Ctrl+Y` annullano e ripetono fuori dai campi di testo.
+- Bozze e progetti stanno in IndexedDB: cancellando i dati del sito si perdono. Per conservarli usare **Esporta JSON**.
+- Formato dei file e link diretti `#data=`: [docs/FORMATO_PROGETTI.md](docs/FORMATO_PROGETTI.md).
+
+Per provare la build di produzione in locale:
+
+```sh
+npm run build
+node client/scripts/serve-build.cjs client/build 4173
+```
+
 ## Loghi dei calciatori in Grafiche → Squad
 
 Nel JSON importato, ogni calciatore può avere un proprio logo squadra nel campo `logo`:
@@ -59,4 +73,4 @@ I loghi dei fornitori supportati, come TheSportsDB e Flashscore, passano dal pro
 
 Il push su `main` avvia test, build con lint e deploy Firebase tramite GitHub Actions. Render deve avere l'auto-deploy attivo sullo stesso branch; l'immagine viene costruita dal `Dockerfile` nella radice. Per identificare il codice del backend leggere `revision` in `/api/health-check` e confrontarlo con il commit GitHub.
 
-Istruzioni operative: [deploy](directives/deploy_production.md). Analisi dettagliata, problemi corretti, misurazioni e roadmap: [audit del 5 novembre 2026](docs/ANALISI_TECNICA_2026-11-05.md).
+Istruzioni operative: [deploy](directives/deploy_production.md). Rapporto della versione 2.0, con misure e lavoro ancora aperto: [rapporto del 5 dicembre 2026](docs/RAPPORTO_2.0_2026-12-05.md). Audit precedente: [5 novembre 2026](docs/ANALISI_TECNICA_2026-11-05.md).

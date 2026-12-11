@@ -1,19 +1,19 @@
 import React from 'react';
-import '../FullTimeComp/ToolBar/ToolBar.css'; // Reuse existing styles
+import EditorToolbar, { KEYS } from '../ui/EditorToolbar';
 
 const ClassificaToolBar = ({
-    userImage,
     increaseImageSize,
     decreaseImageSize
-}) => {
-    return (
-        <div className="toolbar">
-            <div className="toolbar-row">
-                <button onClick={increaseImageSize}>Img+</button>
-                <button onClick={decreaseImageSize}>Img−</button>
-            </div>
-        </div>
-    );
-};
+}) => (
+    <EditorToolbar
+        label="Comandi della classifica"
+        groups={[{
+            id: 'image', label: 'Img', layout: 'row', items: [
+                { id: 'img-plus', icon: 'plus', title: 'Immagine: ingrandisci (Img+)', onClick: increaseImageSize, shortcut: KEYS.plus },
+                { id: 'img-minus', icon: 'minus', title: 'Immagine: riduci (Img−)', onClick: decreaseImageSize, shortcut: KEYS.minus },
+            ],
+        }]}
+    />
+);
 
 export default ClassificaToolBar;

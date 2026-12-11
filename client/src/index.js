@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 import './fonts.css';
+import './tailwind.css';
 
 
 const root = ReactDOM.createRoot(document.getElementById("root"));

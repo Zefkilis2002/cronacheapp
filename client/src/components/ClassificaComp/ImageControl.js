@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { applyAcrSportFilterToSrc, applyUpscaleFilterToSrc } from '../../filters/acrSport';
+import { retireObjectUrl } from '../../utils/objectUrls';
 
 const ImageControl = ({
     userImage,
@@ -44,9 +45,9 @@ const ImageControl = ({
 
     const removeFilter = () => {
         if (originalImageRef.current) {
-            // Revoca il blob URL filtrato per evitare memory leak
+            // Archivia il blob filtrato (revoca differita)
             if (userImage && userImage.startsWith('blob:')) {
-                try { URL.revokeObjectURL(userImage); } catch (_) { }
+                retireObjectUrl(userImage);
             }
             setUserImage(originalImageRef.current);
             setFilterApplied(false);
@@ -78,7 +79,7 @@ const ImageControl = ({
     };
 
     return (
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="image-control">
 
             <div className="image-control-buttons">
                 <input
@@ -93,7 +94,6 @@ const ImageControl = ({
                     onClick={() => fileInputRef.current.click()}
                     disabled={isLoading}
                     className="neon-button"
-                    style={{ minWidth: '80px' }}
                 >
                     File
                 </button>
@@ -101,13 +101,7 @@ const ImageControl = ({
                 <button
                     onClick={filterApplied ? removeFilter : applyFilter}
                     disabled={!userImage || isLoading}
-                    className="neon-button"
-                    style={{
-                        minWidth: '80px',
-                        borderColor: filterApplied ? '#ff4d4d' : undefined,
-                        color: filterApplied ? '#ff4d4d' : undefined,
-                        boxShadow: filterApplied ? '0 0 10px rgba(255, 77, 77, 0.4)' : undefined
-                    }}
+                    className={`neon-button ${filterApplied ? 'neon-button--danger' : ''}`}
                 >
                     {filterApplied ? 'Reset' : 'Filtro'}
                 </button>
@@ -116,31 +110,20 @@ const ImageControl = ({
                     onClick={applyUpscale}
                     disabled={!userImage || isLoading}
                     className="neon-button"
-                    style={{
-                        minWidth: '80px',
-                        borderColor: '#00ccff',
-                        color: '#00ccff',
-                        boxShadow: '0 0 10px rgba(0, 204, 255, 0.2)'
-                    }}
                 >
                     Upscale
                 </button>
 
                 <button
                     onClick={handleDownload}
-                    className="neon-button download-btn"
-                    style={{
-                        backgroundColor: '#b4ff00',
-                        color: '#00061b',
-                        boxShadow: '0 0 15px rgba(180, 255, 0, 0.6)'
-                    }}
+                    className="neon-button neon-button--primary download-btn"
                 >
-                    DOWNLOAD
+                    Download
                 </button>
             </div>
 
             {isLoading && (
-                <p style={{ fontSize: '0.9rem', color: '#b4ff00', textAlign: 'center', marginTop: '5px' }}>
+                <p className="ce-hint" role="status">
                     Elaborazione immagine in corso...
                 </p>
             )}

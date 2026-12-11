@@ -37,6 +37,7 @@ function NewsCreator({
   setTitlePosition,
   setTextPosition,
   setSourcePosition,
+  onFitText = null,
   isInterviewStyle,
   isTransferStyle = false,
   logos = [],
@@ -61,6 +62,7 @@ function NewsCreator({
             <label>Scegli lo sfondo:</label>
             <select
               className="sfondo-selector"
+              aria-label="Sfondo"
               onChange={handleBackgroundChange}
               value={backgroundImage}
             >
@@ -127,21 +129,21 @@ function NewsCreator({
         <>
           <hr className="separator" />
           <div className="control-group">
-            <h3 className="group-title" style={{ color: '#b4ff00' }}>⚽ Loghi Trasferimento (◄ ►)</h3>
-            <p style={{ fontSize: '0.82rem', color: '#ccc', margin: '0 0 1rem 0' }}>
+            <h3 className="group-title">⚽ Loghi Trasferimento (◄ ►)</h3>
+            <p className="ce-hint" style={{ margin: '0 0 1rem 0' }}>
               Configura i 2 loghi posizionati ai lati del triangolino:
             </p>
 
             {/* Logo 1: Squadra di partenza */}
             <div style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(180, 255, 0, 0.2)', padding: '0.8rem', borderRadius: '8px', marginBottom: '0.8rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontWeight: '600', color: '#fff', fontSize: '0.9rem' }}>◄ Squadra di Partenza (Sinistra)</span>
+                <span style={{ fontWeight: '600', color: 'var(--ce-text)', fontSize: '0.9rem' }}>◄ Squadra di Partenza (Sinistra)</span>
                 {logos?.some(l => l.id === 'transfer-logo-1') && (
                   <button
                     type="button"
-                    className="clean-button"
+                    className="clean-button clean-button--danger"
                     onClick={() => removeLogo && removeLogo('transfer-logo-1')}
-                    style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderColor: '#e3001b', color: '#e3001b', cursor: 'pointer' }}
+                    
                   >
                     × Rimuovi
                   </button>
@@ -168,7 +170,7 @@ function NewsCreator({
                   🌐 Cerca sul web
                 </button>
                 {logos?.find(l => l.id === 'transfer-logo-1') && (
-                  <span style={{ fontSize: '0.8rem', color: '#b4ff00', marginLeft: 'auto' }}>✓ Inserito</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--ce-accent)', marginLeft: 'auto' }}>✓ Inserito</span>
                 )}
               </div>
             </div>
@@ -176,13 +178,13 @@ function NewsCreator({
             {/* Logo 2: Squadra di arrivo */}
             <div style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(180, 255, 0, 0.2)', padding: '0.8rem', borderRadius: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontWeight: '600', color: '#fff', fontSize: '0.9rem' }}>► Squadra di Arrivo (Destra)</span>
+                <span style={{ fontWeight: '600', color: 'var(--ce-text)', fontSize: '0.9rem' }}>► Squadra di Arrivo (Destra)</span>
                 {logos?.some(l => l.id === 'transfer-logo-2') && (
                   <button
                     type="button"
-                    className="clean-button"
+                    className="clean-button clean-button--danger"
                     onClick={() => removeLogo && removeLogo('transfer-logo-2')}
-                    style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderColor: '#e3001b', color: '#e3001b', cursor: 'pointer' }}
+                    
                   >
                     × Rimuovi
                   </button>
@@ -209,7 +211,7 @@ function NewsCreator({
                   🌐 Cerca sul web
                 </button>
                 {logos?.find(l => l.id === 'transfer-logo-2') && (
-                  <span style={{ fontSize: '0.8rem', color: '#b4ff00', marginLeft: 'auto' }}>✓ Inserito</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--ce-accent)', marginLeft: 'auto' }}>✓ Inserito</span>
                 )}
               </div>
             </div>
@@ -228,8 +230,8 @@ function NewsCreator({
               type="button"
               className="clean-button"
               onClick={() => setTitlePosition(prev => ({ ...prev, x: 0 }))}
-              style={{ fontSize: '0.75rem', padding: '0.2rem 0.65rem', borderColor: '#4a4a5c', color: '#bbb', cursor: 'pointer' }}
               title="Centra orizzontalmente"
+              aria-label="Centra il titolo"
             >
               ↔ Centra
             </button>
@@ -241,13 +243,14 @@ function NewsCreator({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Inserisci il titolo qui..."
+            aria-label="Titolo"
             className="title-input"
           />
         </div>
         <div className="row" style={{ marginTop: '1rem' }}>
           <div>
             <label>Font del titolo:</label>
-            <select value={titleFont} onChange={(e) => setTitleFont(e.target.value)}>
+            <select aria-label="Font del titolo" value={titleFont} onChange={(e) => setTitleFont(e.target.value)}>
               <option value="SkateSans-Regular">SkateSans Regular</option>
               <option value="Kenyan Coffee Regular">Kenyan Coffee Regular</option>
               <option value="Kenyan Coffee Bold">Kenyan Coffee Bold</option>
@@ -269,12 +272,14 @@ function NewsCreator({
                 type="button"
                 className="clean-button font-size-btn"
                 onClick={() => setTitleFontSize(prev => Math.max(10, (Number(prev) || 10) - 2))}
+                aria-label="Riduci titolo"
               >-</button>
               <input
                 type="number"
                 min="10"
                 max="500"
                 value={titleFontSize || ''}
+                aria-label="Dimensione titolo"
                 onChange={(e) => setTitleFontSize(Number(e.target.value) || 0)}
                 className="font-size-input"
               />
@@ -282,6 +287,7 @@ function NewsCreator({
                 type="button"
                 className="clean-button font-size-btn"
                 onClick={() => setTitleFontSize(prev => (Number(prev) || 10) + 2)}
+                aria-label="Ingrandisci titolo"
               >+</button>
             </div>
           </div>
@@ -291,6 +297,7 @@ function NewsCreator({
               <input
                 type="color"
                 value={titleColor}
+                aria-label="Colore del titolo"
                 onChange={(e) => setTitleColor(e.target.value)}
               />
               <span className="color-value">{titleColor}</span>
@@ -305,17 +312,30 @@ function NewsCreator({
       <div className="control-group">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(180, 255, 0, 0.3)', paddingBottom: '0.5rem', marginBottom: '0.2rem' }}>
           <h3 className="group-title" style={{ margin: 0, border: 'none', padding: 0 }}>Testo Principale</h3>
-          {setTextPosition && (
-            <button
-              type="button"
-              className="clean-button"
-              onClick={() => setTextPosition(prev => ({ ...prev, x: 0 }))}
-              style={{ fontSize: '0.75rem', padding: '0.2rem 0.65rem', borderColor: '#4a4a5c', color: '#bbb', cursor: 'pointer' }}
-              title="Centra orizzontalmente"
-            >
-              ↔ Centra
-            </button>
-          )}
+          <div style={{ display: 'flex', gap: '0.4rem' }}>
+            {onFitText && (
+              <button
+                type="button"
+                className="clean-button"
+                onClick={onFitText}
+                title="Ingrandisce il testo fino a occupare tutta la larghezza, con margine uguale ai lati, e lo appoggia in basso"
+                aria-label="Adatta il testo principale alla larghezza"
+              >
+                ⤢ Adatta alla larghezza
+              </button>
+            )}
+            {setTextPosition && (
+              <button
+                type="button"
+                className="clean-button"
+                onClick={() => setTextPosition(prev => ({ ...prev, x: 0 }))}
+                title="Centra orizzontalmente"
+                aria-label="Centra il testo principale"
+              >
+                ↔ Centra
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Editor Testo */}
@@ -323,6 +343,9 @@ function NewsCreator({
           <div
             ref={textContainerRef}
             contentEditable
+            role="textbox"
+            aria-multiline="true"
+            aria-label="Testo principale"
             onInput={handleTextChange}
             className="text-editor"
             placeholder="Scrivi qui il testo della notizia..."
@@ -393,7 +416,7 @@ function NewsCreator({
         <div className="row" style={{ marginTop: '1rem' }}>
           <div>
             <label>Font del testo:</label>
-            <select value={textFont} onChange={(e) => setTextFont(e.target.value)}>
+            <select aria-label="Font del testo principale" value={textFont} onChange={(e) => setTextFont(e.target.value)}>
               <option value="SkateSans-Regular">SkateSans Regular</option>
               <option value="Kenyan Coffee Regular">Kenyan Coffee Regular</option>
               <option value="Kenyan Coffee Bold">Kenyan Coffee Bold</option>
@@ -413,12 +436,14 @@ function NewsCreator({
                 type="button"
                 className="clean-button font-size-btn"
                 onClick={() => setTextFontSize(prev => Math.max(10, (Number(prev) || 10) - 2))}
+                aria-label="Riduci testo principale"
               >-</button>
               <input
                 type="number"
                 min="10"
                 max="500"
                 value={textFontSize || ''}
+                aria-label="Dimensione testo principale"
                 onChange={(e) => setTextFontSize(Number(e.target.value) || 0)}
                 className="font-size-input"
               />
@@ -426,6 +451,7 @@ function NewsCreator({
                 type="button"
                 className="clean-button font-size-btn"
                 onClick={() => setTextFontSize(prev => (Number(prev) || 10) + 2)}
+                aria-label="Ingrandisci testo principale"
               >+</button>
             </div>
           </div>
@@ -435,6 +461,7 @@ function NewsCreator({
               <input
                 type="color"
                 value={textColor}
+                aria-label="Colore del testo principale"
                 onChange={(e) => setTextColor(e.target.value)}
               />
               <span className="color-value">{textColor}</span>
@@ -446,6 +473,7 @@ function NewsCreator({
               <input
                 type="color"
                 value={highlightColor}
+                aria-label="Colore evidenziazione"
                 onChange={(e) => setHighlightColor(e.target.value)}
               />
               <span className="color-value">{highlightColor}</span>
@@ -466,8 +494,8 @@ function NewsCreator({
                   type="button"
                   className="clean-button"
                   onClick={() => setSourcePosition(prev => ({ ...prev, x: 0 }))}
-                  style={{ fontSize: '0.75rem', padding: '0.2rem 0.65rem', borderColor: '#4a4a5c', color: '#bbb', cursor: 'pointer' }}
                   title="Centra orizzontalmente"
+                  aria-label="Centra la fonte"
                 >
                   ↔ Centra
                 </button>
@@ -479,13 +507,14 @@ function NewsCreator({
                 value={sourceText || ''}
                 onChange={(e) => setSourceText(e.target.value)}
                 placeholder="Es: BERND LENO OLE.GR"
+                aria-label="Fonte (intervista)"
                 className="title-input"
               />
             </div>
             <div className="row" style={{ marginTop: '1rem' }}>
               <div>
                 <label>Font della fonte:</label>
-                <select value={sourceFont || 'Kenyan Coffee Regular'} onChange={(e) => setSourceFont(e.target.value)}>
+                <select aria-label="Font della fonte" value={sourceFont || 'Kenyan Coffee Regular'} onChange={(e) => setSourceFont(e.target.value)}>
                   <option value="Kenyan Coffee Regular">Kenyan Coffee Regular</option>
                   <option value="Kenyan Coffee Bold">Kenyan Coffee Bold</option>
                   <option value="SkateSans-Regular">SkateSans Regular</option>
@@ -500,12 +529,14 @@ function NewsCreator({
                     type="button"
                     className="clean-button font-size-btn"
                     onClick={() => setSourceFontSize(prev => Math.max(10, (Number(prev) || 10) - 2))}
+                aria-label="Riduci fonte"
                   >-</button>
                   <input
                     type="number"
                     min="10"
                     max="500"
                     value={sourceFontSize || ''}
+                aria-label="Dimensione fonte"
                     onChange={(e) => setSourceFontSize(Number(e.target.value) || 0)}
                     className="font-size-input"
                   />
@@ -513,6 +544,7 @@ function NewsCreator({
                     type="button"
                     className="clean-button font-size-btn"
                     onClick={() => setSourceFontSize(prev => (Number(prev) || 10) + 2)}
+                aria-label="Ingrandisci fonte"
                   >+</button>
                 </div>
               </div>
@@ -522,6 +554,7 @@ function NewsCreator({
                   <input
                     type="color"
                     value={sourceColor || '#ffffff'}
+                    aria-label="Colore della fonte"
                     onChange={(e) => setSourceColor(e.target.value)}
                   />
                   <span className="color-value">{sourceColor || '#ffffff'}</span>

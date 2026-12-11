@@ -1,13 +1,14 @@
 import React, { useState, useRef } from 'react';
-import * as htmlToImage from 'html-to-image';
 import LineUpV2Poster, { POSTER_W, POSTER_H, CREST_STYLES } from './LineUpV2Poster';
 import PhotoCropper from './PhotoCropper';
 import { FORMATIONS, roleLabels } from './formations';
 import { extractLogoColors } from '../StartingXI/kitPresets';
 import { findTeamLogo } from '../utils/LogoConstants';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import './LineUpV2.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 const DEFAULT_BRAND = '/loghi/Logo CE bianco.png';
 
@@ -61,6 +62,22 @@ const LineUpV2 = () => {
     const [openPanel, setOpenPanel] = useState('head');
     const [exporting, setExporting] = useState(false);
     const [note, setNote] = useState('');
+
+    // Bozza automatica, annulla/ripeti e progetti.
+    useProject('lineup-v2', {
+        competition: [competition, setCompetition],
+        teamName: [teamName, setTeamName],
+        teamLogo: [teamLogo, setTeamLogo],
+        brandLogo: [brandLogo, setBrandLogo],
+        baseColor: [baseColor, setBaseColor],
+        newColor: [newColor, setNewColor],
+        watermark: [watermark, setWatermark],
+        crestStyle: [crestStyle, setCrestStyle],
+        formation: [formation, setFormation],
+        spread: [spread, setSpread],
+        playerScale: [playerScale, setPlayerScale],
+        players: [players, setPlayers]
+    });
 
     // maxScale < 1: l'anteprima resta identica in proporzioni ma viene
     // mostrata più piccola nella pagina
@@ -153,14 +170,9 @@ const LineUpV2 = () => {
                 // stessa chiave (stemma sbagliato nell'immagine esportata).
                 includeQueryParams: true,
             };
-            // html-to-image salta spesso immagini e font alla prima passata:
-            // si scaldano un paio di render e si tiene l'ultimo.
-            await htmlToImage.toJpeg(node, options);
-            await htmlToImage.toJpeg(node, options);
-            const dataUrl = await htmlToImage.toJpeg(node, options);
 
             const safe = teamName.replace(/[^a-z0-9]+/gi, '_').toLowerCase() || 'formazione';
-            await saveImage(dataUrl, `lineup_v2_${safe}.jpg`);
+            await exportPoster(node, options, `lineup_v2_${safe}.jpg`);
         } catch (err) {
             console.error('Errore esportazione Lineup v2', err);
             setNote('Errore durante l\'esportazione: riprova.');
@@ -177,7 +189,8 @@ const LineUpV2 = () => {
         <div className="lu2-panel">
             <button
                 type="button"
-                className={`lu2-panel-head ${openPanel === id ? 'open' : ''}`}
+                className={`lu2-panel-head ce-disclosure ${openPanel === id ? 'open' : ''}`}
+                aria-expanded={openPanel === id}
                 onClick={() => setOpenPanel(openPanel === id ? null : id)}
             >
                 <span>{label}</span>
@@ -188,39 +201,39 @@ const LineUpV2 = () => {
     );
 
     return (
-        <div className="lu2-wrapper">
-            <div className="lu2-topbar">
-                <h1>LINEUP V2</h1>
-                <button onClick={exportImage} disabled={exporting} className="lu2-download">
-                    <i className="fa-solid fa-download" /> {exporting ? 'Genero…' : 'Download'}
+        <div className="lu2-wrapper ce-workspace">
+            <div className="lu2-topbar ce-sidebar-head">
+                <h1 className="ce-sidebar-title">Lineup v2</h1>
+                <button onClick={exportImage} disabled={exporting} className="lu2-download ce-btn ce-btn--primary">
+                    <Icon name="download" size={16} /> {exporting ? 'Genero…' : 'Download'}
                 </button>
             </div>
 
-            <aside className="lu2-sidebar">
-                {note && <div className="lu2-alert">{note}</div>}
+            <aside className="lu2-sidebar ce-panel">
+                {note && <div className="lu2-alert ce-alert">{note}</div>}
 
                 {/* --- Testata --- */}
                 {panel('head', 'Testata e colori', (
                     <>
-                        <label className="lu2-label">Competizione</label>
+                        <label className="lu2-label ce-label">Competizione</label>
                         <input
-                            className="lu2-input"
+                            className="lu2-input ce-input"
                             value={competition}
                             onChange={e => setCompetition(e.target.value.toUpperCase())}
                             placeholder="SUPER LEAGUE"
                         />
 
-                        <label className="lu2-label">Nome squadra</label>
+                        <label className="lu2-label ce-label">Nome squadra</label>
                         <div className="lu2-row">
                             <input
-                                className="lu2-input"
+                                className="lu2-input ce-input"
                                 value={teamName}
                                 onChange={e => setTeamName(e.target.value.toUpperCase())}
                             />
-                            <button type="button" className="lu2-mini" onClick={lookupLogo}>Trova stemma</button>
+                            <button type="button" className="lu2-mini ce-btn ce-btn--sm" onClick={lookupLogo}>Trova stemma</button>
                         </div>
 
-                        <label className="lu2-label">Stemma squadra</label>
+                        <label className="lu2-label ce-label">Stemma squadra</label>
                         <div className="lu2-row">
                             <input
                                 ref={logoInputRef}
@@ -229,58 +242,58 @@ const LineUpV2 = () => {
                                 onChange={handleTeamLogoUpload}
                                 className="lu2-file"
                             />
-                            <button type="button" className="lu2-mini" onClick={() => setTeamLogo(null)}>Rimuovi</button>
+                            <button type="button" className="lu2-mini ce-btn ce-btn--sm" onClick={() => setTeamLogo(null)}>Rimuovi</button>
                         </div>
 
                         <div className="lu2-grid2">
                             <div>
-                                <label className="lu2-label">Colore squadra</label>
+                                <label className="lu2-label ce-label">Colore squadra</label>
                                 <input
                                     type="color"
-                                    className="lu2-color"
+                                    className="lu2-color ce-color"
                                     value={baseColor}
                                     onChange={e => setBaseColor(e.target.value)}
                                 />
                             </div>
                             <div>
-                                <label className="lu2-label">Colore bollino NEW</label>
+                                <label className="lu2-label ce-label">Colore bollino NEW</label>
                                 <input
                                     type="color"
-                                    className="lu2-color"
+                                    className="lu2-color ce-color"
                                     value={newColor}
                                     onChange={e => setNewColor(e.target.value)}
                                 />
                             </div>
                         </div>
-                        <button type="button" className="lu2-mini wide" onClick={colorFromLogo}>
+                        <button type="button" className="lu2-mini wide ce-btn ce-btn--sm" onClick={colorFromLogo}>
                             Colore dallo stemma
                         </button>
 
-                        <label className="lu2-label">Stemma nelle targhette</label>
+                        <label className="lu2-label ce-label">Stemma nelle targhette</label>
                         <div className="lu2-chips">
                             {CREST_STYLES.map(c => (
                                 <button
                                     key={c.id}
                                     type="button"
-                                    className={`lu2-chip ${crestStyle === c.id ? 'active' : ''}`}
+                                    className={`lu2-chip ce-chip ${crestStyle === c.id ? 'active' : ''}`}
                                     onClick={() => setCrestStyle(c.id)}
                                 >{c.label}</button>
                             ))}
                         </div>
 
-                        <label className="lu2-label">Stemmi di sfondo — opacità {Math.round(watermark * 100)}%</label>
+                        <label className="lu2-label ce-label">Stemmi di sfondo — opacità {Math.round(watermark * 100)}%</label>
                         <input
                             type="range" min="0" max="1" step="0.05"
-                            className="lu2-range"
+                            className="lu2-range ce-range"
                             value={watermark}
                             onChange={e => setWatermark(parseFloat(e.target.value))}
                         />
 
-                        <label className="lu2-label">Logo testata</label>
+                        <label className="lu2-label ce-label">Logo testata</label>
                         <div className="lu2-row">
                             <input type="file" accept="image/*" onChange={handleBrandLogoUpload} className="lu2-file" />
-                            <button type="button" className="lu2-mini" onClick={() => setBrandLogo(DEFAULT_BRAND)}>Default</button>
-                            <button type="button" className="lu2-mini" onClick={() => setBrandLogo(null)}>Nessuno</button>
+                            <button type="button" className="lu2-mini ce-btn ce-btn--sm" onClick={() => setBrandLogo(DEFAULT_BRAND)}>Default</button>
+                            <button type="button" className="lu2-mini ce-btn ce-btn--sm" onClick={() => setBrandLogo(null)}>Nessuno</button>
                         </div>
                     </>
                 ))}
@@ -288,35 +301,35 @@ const LineUpV2 = () => {
                 {/* --- Campo --- */}
                 {panel('field', 'Modulo e disposizione', (
                     <>
-                        <label className="lu2-label">Modulo</label>
+                        <label className="lu2-label ce-label">Modulo</label>
                         <div className="lu2-chips">
                             {FORMATIONS.map(f => (
                                 <button
                                     key={f}
                                     type="button"
-                                    className={`lu2-chip ${formation === f ? 'active' : ''}`}
+                                    className={`lu2-chip ce-chip ${formation === f ? 'active' : ''}`}
                                     onClick={() => setFormation(f)}
                                 >{f}</button>
                             ))}
                         </div>
 
-                        <label className="lu2-label">Distanza tra i reparti — {Math.round(spread * 100)}%</label>
+                        <label className="lu2-label ce-label">Distanza tra i reparti — {Math.round(spread * 100)}%</label>
                         <input
                             type="range" min="0.7" max="1.15" step="0.01"
-                            className="lu2-range"
+                            className="lu2-range ce-range"
                             value={spread}
                             onChange={e => setSpread(parseFloat(e.target.value))}
                         />
 
-                        <label className="lu2-label">Dimensione giocatori — {Math.round(playerScale * 100)}%</label>
+                        <label className="lu2-label ce-label">Dimensione giocatori — {Math.round(playerScale * 100)}%</label>
                         <input
                             type="range" min="0.6" max="1.2" step="0.01"
-                            className="lu2-range"
+                            className="lu2-range ce-range"
                             value={playerScale}
                             onChange={e => setPlayerScale(parseFloat(e.target.value))}
                         />
 
-                        <p className="lu2-hint">
+                        <p className="lu2-hint ce-hint">
                             Ogni giocatore può poi essere spostato e ridimensionato da solo nel
                             pannello qui sotto.
                         </p>
@@ -326,7 +339,7 @@ const LineUpV2 = () => {
                 {/* --- Giocatori --- */}
                 {panel('players', 'Giocatori', (
                     <>
-                        <p className="lu2-hint">
+                        <p className="lu2-hint ce-hint">
                             Dentro ogni reparto l'ordine è quello del campo, da sinistra a destra.
                             "Alternativa" è il nome piccolo sotto la targhetta.
                         </p>
@@ -344,15 +357,15 @@ const LineUpV2 = () => {
 
                                 {openPlayer === i && (
                                     <div className="lu2-player-body">
-                                        <label className="lu2-label">Titolare</label>
+                                        <label className="lu2-label ce-label">Titolare</label>
                                         <div className="lu2-row">
                                             <input
-                                                className="lu2-input"
+                                                className="lu2-input ce-input"
                                                 value={p.name}
                                                 placeholder="COGNOME"
                                                 onChange={e => updatePlayer(i, { name: e.target.value.toUpperCase() })}
                                             />
-                                            <label className="lu2-check">
+                                            <label className="lu2-check ce-check">
                                                 <input
                                                     type="checkbox"
                                                     checked={p.isNew}
@@ -362,15 +375,15 @@ const LineUpV2 = () => {
                                             </label>
                                         </div>
 
-                                        <label className="lu2-label">Alternativa</label>
+                                        <label className="lu2-label ce-label">Alternativa</label>
                                         <div className="lu2-row">
                                             <input
-                                                className="lu2-input"
+                                                className="lu2-input ce-input"
                                                 value={p.sub}
                                                 placeholder="COGNOME"
                                                 onChange={e => updatePlayer(i, { sub: e.target.value.toUpperCase() })}
                                             />
-                                            <label className="lu2-check">
+                                            <label className="lu2-check ce-check">
                                                 <input
                                                     type="checkbox"
                                                     checked={p.subIsNew}
@@ -380,7 +393,7 @@ const LineUpV2 = () => {
                                             </label>
                                         </div>
 
-                                        <label className="lu2-label">Foto (meglio se ritagliata su fondo trasparente)</label>
+                                        <label className="lu2-label ce-label">Foto (meglio se ritagliata su fondo trasparente)</label>
                                         <div className="lu2-row">
                                             <input
                                                 type="file"
@@ -388,7 +401,7 @@ const LineUpV2 = () => {
                                                 className="lu2-file"
                                                 onChange={handlePhotoUpload(i)}
                                             />
-                                            <button type="button" className="lu2-mini" onClick={() => updatePlayer(i, { photo: null })}>
+                                            <button type="button" className="lu2-mini ce-btn ce-btn--sm" onClick={() => updatePlayer(i, { photo: null })}>
                                                 Rimuovi
                                             </button>
                                         </div>
@@ -403,31 +416,31 @@ const LineUpV2 = () => {
 
                                         <div className="lu2-grid2">
                                             <div>
-                                                <label className="lu2-label">Sposta ↔ ({p.offsetX}px)</label>
+                                                <label className="lu2-label ce-label">Sposta ↔ ({p.offsetX}px)</label>
                                                 <input
-                                                    type="range" min="-260" max="260" step="2" className="lu2-range"
+                                                    type="range" min="-260" max="260" step="2" className="lu2-range ce-range"
                                                     value={p.offsetX}
                                                     onChange={e => updatePlayer(i, { offsetX: parseInt(e.target.value, 10) })}
                                                 />
                                             </div>
                                             <div>
-                                                <label className="lu2-label">Sposta ↕ ({p.offsetY}px)</label>
+                                                <label className="lu2-label ce-label">Sposta ↕ ({p.offsetY}px)</label>
                                                 <input
-                                                    type="range" min="-260" max="260" step="2" className="lu2-range"
+                                                    type="range" min="-260" max="260" step="2" className="lu2-range ce-range"
                                                     value={p.offsetY}
                                                     onChange={e => updatePlayer(i, { offsetY: parseInt(e.target.value, 10) })}
                                                 />
                                             </div>
                                         </div>
 
-                                        <label className="lu2-label">Dimensione — {Math.round((p.scale || 1) * 100)}%</label>
+                                        <label className="lu2-label ce-label">Dimensione — {Math.round((p.scale || 1) * 100)}%</label>
                                         <input
-                                            type="range" min="0.6" max="1.4" step="0.01" className="lu2-range"
+                                            type="range" min="0.6" max="1.4" step="0.01" className="lu2-range ce-range"
                                             value={p.scale}
                                             onChange={e => updatePlayer(i, { scale: parseFloat(e.target.value) })}
                                         />
 
-                                        <button type="button" className="lu2-mini wide" onClick={() => resetFraming(i)}>
+                                        <button type="button" className="lu2-mini wide ce-btn ce-btn--sm" onClick={() => resetFraming(i)}>
                                             Reimposta posizione e inquadratura
                                         </button>
                                     </div>
@@ -435,7 +448,7 @@ const LineUpV2 = () => {
                             </div>
                         ))}
 
-                        <button type="button" className="lu2-mini wide" onClick={() => setPlayers(emptyPlayers())}>
+                        <button type="button" className="lu2-mini wide ce-btn ce-btn--sm" onClick={() => setPlayers(emptyPlayers())}>
                             Svuota tutti i giocatori
                         </button>
                     </>
@@ -443,7 +456,7 @@ const LineUpV2 = () => {
             </aside>
 
             {/* Anteprima */}
-            <main className="lu2-preview" ref={previewAreaRef}>
+            <main className="lu2-preview ce-stage" ref={previewAreaRef}>
                 <div
                     className="lu2-stage"
                     style={{ width: POSTER_W * posterScale, height: POSTER_H * posterScale }}

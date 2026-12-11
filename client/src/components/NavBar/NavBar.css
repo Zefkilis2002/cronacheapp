@@ -1,6 +1,8 @@
 /* ================== */
 /* Resetting           */
 /* ================== */
+/* Regole globali storiche: i poster HTML ereditano colore e font del body.
+   Restano invariate per non cambiare le grafiche esportate. */
 * {
   margin: 0;
   padding: 0;
@@ -16,276 +18,300 @@ body {
 }
 
 /* ================== */
-/* NavBar Styles       */
+/* Navbar              */
 /* ================== */
 .navbar {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 1rem 0;
-  background-color: #00061b;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  width: 100%;
-  box-sizing: border-box;
   z-index: 1000;
-}
-
-.navbar-container {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  width: 100%;
-  max-width: 1200px;
-  padding: 0 1rem;
-  margin: 0 auto;
+  gap: 18px;
+  height: var(--ce-nav-h);
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  background-color: var(--ce-bg);
+  border-bottom: 1px solid var(--ce-border);
+  font-family: var(--ce-font);
+  transition: box-shadow .2s ease, background-color .2s ease;
 }
 
+.navbar.sticky {
+  background-color: var(--ce-bg-raised);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* Logo */
 .navbar-logo {
-  margin-left: 1.5rem;
-  margin-right: auto; /* Aggiunto margine destro */
-
-}
-
-.navbar-logo a {
-  text-decoration: none;
-  color: #b4ff00;
-  font-size: 1.8rem;
-  font-weight: bold;
-  transition: color 0.3s ease;
-}
-
-.navbar-logo a:hover {
-  color: #ffffff;
-}
-
-.nav-links {
-  display: flex;
-  gap: 1.5rem;
-  margin-right: 1.5rem; /* Aggiunto margine destro */
-}
-
-.nav-links li {
-  list-style: none;
-}
-
-.nav-links a {
-  text-decoration: none;
-  color: #ffffff;
-  font-size: 1rem;
-  position: relative;
-  transition: color 0.3s ease;
-}
-
-.nav-links a:hover {
-  color: #b4ff00;
-}
-
-.nav-links a::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -5px;
-  width: 0%;
-  height: 2px;
-  background-color: #794ee6;
-  transition: width 0.3s ease;
-}
-
-.nav-links a:hover::after {
-  width: 100%;
-}
-
-/* ================== */
-/* Dropdown "Grafiche" */
-/* ================== */
-.dropdown {
-  list-style: none;
-  position: relative;
-}
-
-.dropdown-trigger {
-  background: none;
-  border: none;
-  color: #ffffff;
-  font-size: 1rem;
-  font-family: inherit;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0;
-  transition: color 0.3s ease;
+  gap: 10px;
+  min-height: 44px;
+  flex: none;
+  color: var(--ce-text);
+  text-decoration: none;
+  border-radius: 10px;
 }
 
+.navbar-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--ce-accent);
+  color: var(--ce-accent-ink);
+  font: 800 13px/1 var(--ce-font);
+  letter-spacing: -.02em;
+  transform: skewX(-8deg);
+}
+
+.navbar-word {
+  font: 600 17px/1 var(--ce-font);
+  letter-spacing: -.01em;
+}
+
+.navbar-word b {
+  font-weight: 700;
+  color: var(--ce-accent);
+}
+
+/* Voci */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  list-style: none;
+  min-width: 0;
+}
+
+.nav-links li { list-style: none; }
+
+.nav-links a,
+.dropdown-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ce-muted);
+  font: 500 14px/1 var(--ce-font);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .15s, background-color .15s;
+}
+
+.nav-links a:hover,
 .dropdown-trigger:hover {
-  color: #b4ff00;
+  color: var(--ce-text);
+  background: var(--ce-surface);
 }
 
-.dropdown-caret {
-  font-size: 0.7rem;
-  transition: transform 0.25s ease;
+.nav-links > li > a.active,
+.dropdown-trigger.active {
+  color: var(--ce-text);
 }
 
-/* Menu a comparsa: nascosto di default, appare in hover (desktop) o quando la
-   voce ha classe .open (mobile, gestita via JS) */
+.nav-links > li > a.active::after,
+.dropdown-trigger.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ce-accent);
+}
+
+.dropdown-trigger svg { transition: transform .2s ease; }
+
+/* Sottomenu "Grafiche" */
+.dropdown { position: relative; }
+
 .dropdown-menu {
   position: absolute;
-  top: 100%;
-  /* allineato a destra del trigger: "Grafiche" è l'ultima voce, così il menu
-     si apre verso l'interno senza sforare dal bordo destro */
-  right: 0;
-  left: auto;
-  padding: 0.5rem;
-  margin-top: 0.6rem;
-  min-width: 180px;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 1001;
   display: none;
   flex-direction: column;
-  gap: 0.15rem;
-  background-color: #0b1022;
-  border: 1px solid rgba(180, 255, 0, 0.25);
-  border-radius: 12px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-  z-index: 1001;
+  gap: 2px;
+  min-width: 200px;
+  padding: 6px;
+  list-style: none;
+  background-color: var(--ce-surface);
+  border: 1px solid var(--ce-border-strong);
+  border-radius: var(--ce-radius);
+  box-shadow: var(--ce-shadow);
+  animation: ce-in .14s var(--ce-ease);
 }
 
-/* Ponte invisibile che copre il gap tra trigger e menu, così passando il
-   mouse verso il menu l'hover non si interrompe */
+/* Ponte invisibile tra voce e menu: l'hover non si interrompe */
 .dropdown-menu::before {
   content: '';
   position: absolute;
   bottom: 100%;
   left: 0;
   right: 0;
-  height: 0.6rem;
+  height: 12px;
 }
 
-.dropdown:hover .dropdown-menu,
-.dropdown.open .dropdown-menu {
-  display: flex;
-}
+.dropdown.open .dropdown-menu { display: flex; }
+.dropdown.open .dropdown-trigger svg { transform: rotate(180deg); }
 
-.dropdown:hover .dropdown-caret,
-.dropdown.open .dropdown-caret {
-  transform: rotate(180deg);
-}
-
-.dropdown-menu li {
-  list-style: none;
+@media (hover: hover) and (pointer: fine) {
+  .dropdown:hover .dropdown-menu { display: flex; }
+  .dropdown:hover .dropdown-trigger svg { transform: rotate(180deg); }
 }
 
 .dropdown-menu a {
-  display: block;
-  padding: 0.55rem 0.85rem;
-  border-radius: 8px;
-  white-space: nowrap;
-  color: #ffffff;
-  font-size: 0.95rem;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  color: var(--ce-text);
 }
 
-.dropdown-menu a:hover {
-  color: #b4ff00;
-  background-color: rgba(180, 255, 0, 0.10);
+.dropdown-menu a:hover { background: var(--ce-surface-2); color: var(--ce-text); }
+.dropdown-menu a.active { background: var(--ce-accent-soft); color: var(--ce-accent); }
+
+/* Azioni a destra */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
-/* Nel menu non serve l'animazione della sottolineatura */
-.dropdown-menu a::after {
-  display: none;
+.navbar-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  min-width: 180px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--ce-border-strong);
+  border-radius: 10px;
+  background: var(--ce-surface);
+  color: var(--ce-subtle);
+  font: 400 13px/1 var(--ce-font);
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+
+.navbar-search:hover { border-color: var(--ce-accent-line); color: var(--ce-text); }
+.navbar-search svg { width: 16px; height: 16px; flex: none; }
+.navbar-search-text { flex: 1; text-align: left; }
+
+.navbar-search kbd {
+  padding: 3px 6px;
+  border: 1px solid var(--ce-border-strong);
+  border-radius: 5px;
+  color: var(--ce-muted);
+  font: 500 11px/1 var(--ce-mono);
 }
 
 .hamburger {
   display: none;
-  flex-direction: column;
-  justify-content: space-around;
-  width: 2rem;
-  height: 2rem;
-  background: none;
-  border: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ce-border-strong);
+  border-radius: 10px;
+  background: var(--ce-surface);
+  color: var(--ce-text);
   cursor: pointer;
 }
 
-.hamburger .bar {
-  width: 100%;
-  height: 0.2rem;
-  background-color: #f0f0f0;
-  transition: background-color 0.3s ease;
+.hamburger svg { width: 20px; height: 20px; }
+.hamburger.open { border-color: var(--ce-accent); color: var(--ce-accent); }
+
+/* Menu a tutta larghezza su telefono e tablet */
+.mobile-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: calc(100dvh - var(--ce-nav-h));
+  overflow-y: auto;
+  padding: 8px max(12px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: var(--ce-bg-raised);
+  border-bottom: 1px solid var(--ce-border-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+  animation: ce-in .14s var(--ce-ease);
 }
 
-.hamburger:hover .bar {
-  background-color: #6340bc;
+.mobile-menu ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  list-style: none;
 }
 
-.navbar.sticky {
-  background-color: #20153c;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+.mobile-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--ce-border);
+  border-radius: 10px;
+  background: var(--ce-surface);
+  color: var(--ce-text);
+  font: 500 15px/1.1 var(--ce-font);
+  text-decoration: none;
+}
+
+.mobile-menu a.active { border-color: var(--ce-accent); color: var(--ce-accent); background: var(--ce-accent-soft); }
+
+.mobile-menu-title {
+  margin: 12px 2px 8px;
+  color: var(--ce-subtle);
+  font: 700 11px/1 var(--ce-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* Desktop stretto: compatta prima le voci, poi la ricerca */
+@media (max-width: 1240px) {
+  .navbar-search { min-width: 0; }
+  .navbar-search-text { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .navbar { gap: 10px; }
+  .nav-links a, .dropdown-trigger { padding: 0 9px; font-size: 13.5px; }
+  .navbar-search kbd { display: none; }
+  .navbar-search { width: 40px; justify-content: center; padding: 0; }
+}
+
+/* Telefono e tablet: voci nel menu, azioni da 44 px */
+@media (max-width: 960px) {
+  .nav-links { display: none; }
+  .hamburger { display: inline-flex; }
 }
 
 @media (max-width: 768px) {
-  .nav-links {
-    display: none;
-    flex-direction: column;
-    gap: 1rem;
-    position: absolute;
-    top: 70px;
-    right: 1rem;
-    left: 1rem;
-    background-color: #090612;
-    width: calc(100% - 2rem);
-    padding: 1rem;
-    box-sizing: border-box;
-    border-radius: 12px;
-    border: 1px solid rgba(180, 255, 0, 0.3);
-  }
+  .navbar { gap: 6px; padding: 0 max(8px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); }
+  .navbar-actions { gap: 4px; }
+  .navbar-search { width: 44px; height: 44px; min-height: 44px; }
+  .navbar-search svg { width: 18px; height: 18px; }
+  .navbar-mark { width: 30px; height: 30px; font-size: 12px; }
+  .navbar-word { font-size: 15px; }
+}
 
-  .navbar-container {
-    padding: 0 1rem;
-    width: 100%;
-    box-sizing: border-box;
-  }
+/* Telefoni piccoli: resta il marchio, il nome lascia spazio ai comandi */
+@media (max-width: 400px) {
+  .navbar-word { display: none; }
+  .navbar-logo { min-width: 44px; justify-content: center; }
+}
 
-  .nav-links.open {
-    display: flex;
-  }
-
-  .hamburger {
-    display: flex;
-    margin-right: 0.5rem;
-  }
-
-  .navbar.sticky .nav-links {
-    background-color: #20153c;
-    color: #000;
-  }
-
-  /* Su mobile il sottomenu è in linea nel menu hamburger: si apre col tap
-     (classe .open), non in hover, e resta indentato sotto "Grafiche" */
-  .dropdown {
-    width: 100%;
-  }
-
-  .dropdown-trigger {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .dropdown:hover .dropdown-menu {
-    display: none;
-  }
-
-  .dropdown.open .dropdown-menu {
-    display: flex;
-    position: static;
-    transform: none;
-    margin-top: 0.5rem;
-    min-width: 0;
-    padding: 0.25rem 0 0.25rem 0.85rem;
-    background-color: transparent;
-    border: none;
-    box-shadow: none;
-    border-left: 2px solid rgba(180, 255, 0, 0.3);
-  }
+@media (prefers-reduced-motion: reduce) {
+  .navbar, .dropdown-menu, .mobile-menu, .dropdown-trigger svg { transition: none; animation: none; }
 }

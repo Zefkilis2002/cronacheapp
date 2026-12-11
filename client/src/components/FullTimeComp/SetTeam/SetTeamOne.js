@@ -35,7 +35,7 @@ const SetTeamOne = ({
   };
 
   return (
-    <div className="logo-section">
+    <div className="logo-section ce-panel">
       <h3 className='logo-text'>Logo Squadra 1</h3>
       <div className="logo-actions">
         <select
@@ -49,10 +49,10 @@ const SetTeamOne = ({
             </option>
           ))}
         </select>
-        <button className="upload-logo" onClick={() => document.getElementById('logoUpload1').click()}>
+        <button className="upload-logo ce-btn" onClick={() => document.getElementById('logoUpload1').click()}>
           Carica Logo
         </button>
-        <button className="upload-logo" style={{ backgroundColor: '#007bff' }} onClick={() => setShowFetcher(true)}>
+        <button className="upload-logo ce-btn" onClick={() => setShowFetcher(true)}>
           Cerca Web
         </button>
         <input

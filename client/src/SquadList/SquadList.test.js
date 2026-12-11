@@ -6,8 +6,10 @@ import { saveImage } from '../utils/saveImage';
 
 jest.mock('../config', () => ({ API_BASE_URL: 'https://api.example.test' }));
 jest.mock('../utils/usePosterScale', () => ({ usePosterScale: () => [null, 0.6] }));
-jest.mock('html-to-image', () => ({ toJpeg: jest.fn(), getFontEmbedCSS: jest.fn() }));
+jest.mock('html-to-image', () => ({ toCanvas: jest.fn(), getFontEmbedCSS: jest.fn() }));
 jest.mock('../utils/saveImage', () => ({ saveImage: jest.fn() }));
+
+const fakeCanvas = () => ({ toBlob: (done, type) => done(new Blob(['export'], { type })) });
 
 const uploadSquad = async (sections) => {
     const file = new File([JSON.stringify({ sections })], 'squad.json', { type: 'application/json' });
@@ -26,7 +28,7 @@ const readJsonBlob = (blob) => new Promise((resolve, reject) => {
 });
 
 beforeEach(() => {
-    htmlToImage.toJpeg.mockReset().mockResolvedValue('data:image/jpeg;base64,export');
+    htmlToImage.toCanvas.mockReset().mockResolvedValue(fakeCanvas());
     htmlToImage.getFontEmbedCSS.mockReset().mockResolvedValue('/* embedded fonts */');
     Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } });
 });
@@ -105,10 +107,10 @@ test('image export keeps distinct proxy URLs for each player logo', async () => 
         mid: [], att: []
     });
     Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } });
-    htmlToImage.toJpeg.mockResolvedValue('data:image/jpeg;base64,export');
+    htmlToImage.toCanvas.mockResolvedValue(fakeCanvas());
     fireEvent.click(screen.getAllByRole('button', { name: 'Download' })[0]);
     await waitFor(() => expect(saveImage).toHaveBeenCalled());
-    expect(htmlToImage.toJpeg).toHaveBeenCalledWith(
+    expect(htmlToImage.toCanvas).toHaveBeenCalledWith(
         document.getElementById('squadExportContainer'),
         expect.objectContaining({ includeQueryParams: true, fontEmbedCSS: '/* embedded fonts */' })
     );
@@ -144,7 +146,7 @@ test('shows preparation until the file is saved and prevents duplicate exports',
     buttons.forEach(button => expect(button).toBeDisabled());
     await waitFor(() => expect(saveImage).toHaveBeenCalledTimes(1));
     expect(htmlToImage.getFontEmbedCSS).toHaveBeenCalledTimes(1);
-    expect(htmlToImage.toJpeg).toHaveBeenCalledTimes(3);
+    expect(htmlToImage.toCanvas).toHaveBeenCalledTimes(3);
     await act(async () => finishSave());
     expect(screen.getAllByRole('button', { name: 'Download' })[0]).toBeEnabled();
     expect(screen.getAllByRole('status')[0]).toHaveTextContent('download avviato');
@@ -152,7 +154,7 @@ test('shows preparation until the file is saved and prevents duplicate exports',
 
 test('reports an export failure and allows retrying the download', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    htmlToImage.toJpeg.mockRejectedValueOnce(new Error('Logo non disponibile'));
+    htmlToImage.toCanvas.mockRejectedValueOnce(new Error('Logo non disponibile'));
     render(<SquadList />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Download' })[0]);
     expect((await screen.findAllByRole('alert'))[0]).toHaveTextContent('Logo non disponibile');
@@ -164,7 +166,7 @@ test('reports an export failure and allows retrying the download', async () => {
 
 test('an image that cannot be exported identifies the player instead of failing silently', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    htmlToImage.toJpeg.mockImplementationOnce(async (node, options) => {
+    htmlToImage.toCanvas.mockImplementationOnce(async (node, options) => {
         options.onImageErrorHandler({ target: { alt: 'logo squadra di PRIMO CALCIATORE' } });
     });
     render(<SquadList />);

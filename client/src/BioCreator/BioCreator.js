@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import Tesseract from 'tesseract.js';
 import config from '../config';
 import './BioCreator.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 const BioCreator = () => {
   const [inputText, setInputText] = useState('');
@@ -12,6 +14,12 @@ const BioCreator = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+
+  // Bozza automatica, annulla/ripeti e progetti.
+  useProject('bio-creator', {
+    inputText: [inputText, setInputText],
+    generatedBio: [generatedBio, setGeneratedBio]
+  });
 
   const editableRef = useRef(null);
   const textareaRef = useRef(null);
@@ -126,15 +134,15 @@ const BioCreator = () => {
   // Aggiornati per essere simili all'immagine: senza titolo marcato, focus sull'azione
   const suggestions = [
     {
-      icon: "👤",
+      icon: "fa-futbol",
       prompt: "Genera una bio per un post post-partita. Includi titolo d'effetto in unicode e descrizione del match divisa in paragrafi."
     },
     {
-      icon: "✉️",
+      icon: "fa-newspaper",
       prompt: "Crea una bio per una notizia di calciomercato o un aggiornamento importante."
     },
     {
-      icon: "🧠",
+      icon: "fa-book-open",
       prompt: "Scrivi una bio sulla storia di questo club o giocatore."
     }
   ];
@@ -153,14 +161,15 @@ const BioCreator = () => {
         {!generatedBio && (
           <div className="suggestions-grid">
             {suggestions.map((item, index) => (
-              <div
+              <button
+                type="button"
                 key={index}
                 className="suggestion-card"
                 onClick={() => handleSuggestionClick(item.prompt)}
               >
-                <div className="card-icon">{item.icon}</div>
+                <span className="card-icon" aria-hidden="true"><i className={`fa-solid ${item.icon}`} /></span>
                 <p>{item.prompt}</p>
-              </div>
+              </button>
             ))}
           </div>
         )}
@@ -170,7 +179,7 @@ const BioCreator = () => {
             <div className="output-header">
               <h3>La tua Bio Generata</h3>
               <div className="output-actions-top">
-                <button onClick={() => setGeneratedBio('')} className="close-output-btn">✕</button>
+                <button type="button" onClick={() => setGeneratedBio('')} className="close-output-btn" aria-label="Chiudi la bio generata"><Icon name="close" size={16} /></button>
               </div>
             </div>
 
@@ -190,15 +199,15 @@ const BioCreator = () => {
             )}
 
             <div className="output-actions-new">
-              <button className="action-btn copy-btn" onClick={handleCopy}>
+              <button type="button" className="action-btn copy-btn ce-btn" onClick={handleCopy}>
                 Copia
               </button>
               {isEditing ? (
-                <button className="action-btn save-btn" onClick={handleSave}>
+                <button type="button" className="action-btn save-btn ce-btn ce-btn--primary" onClick={handleSave}>
                   Salva
                 </button>
               ) : (
-                <button className="action-btn edit-btn" onClick={handleEdit}>
+                <button type="button" className="action-btn edit-btn ce-btn" onClick={handleEdit}>
                   Modifica
                 </button>
               )}
@@ -216,9 +225,9 @@ const BioCreator = () => {
             ref={fileInputRef}
             onChange={handleImageChange}
           />
-          <button className="attachment-btn" onClick={triggerFileInput}>
+          <button type="button" className="attachment-btn" onClick={triggerFileInput} aria-label="Allega un'immagine">
             {/* SVG pulito per l'icona "link/allegato" come nell'immagine */}
-            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M16 11V6C16 3.79086 14.2091 2 12 2C9.79086 2 8 3.79086 8 6V15C8 16.1046 8.89543 17 10 17C11.1046 17 12 16.1046 12 15V7H13.5V15C13.5 16.933 11.933 18.5 10 18.5C8.067 18.5 6.5 16.933 6.5 15V6C6.5 2.96243 8.96243 0.5 12 0.5C15.0376 0.5 17.5 2.96243 17.5 6V11H16Z" />
             </svg>
           </button>
@@ -227,11 +236,11 @@ const BioCreator = () => {
             {imagePreview && (
               <div className="image-preview-container">
                 <img src={imagePreview} alt="Preview" className="image-preview-thumb" />
-                <button className="remove-image-btn" onClick={removeImage}>✕</button>
+                <button type="button" className="remove-image-btn" onClick={removeImage} aria-label="Rimuovi immagine"><Icon name="close" size={14} /></button>
               </div>
             )}
             {isOCRLoading && (
-              <div className="ocr-loader">Analisi testo in corso...</div>
+              <div className="ocr-loader" role="status">Analisi testo in corso...</div>
             )}
             <textarea
               ref={textareaRef}
@@ -239,6 +248,7 @@ const BioCreator = () => {
               value={inputText}
               onChange={handleInputChange}
               placeholder="Chiedi qualsiasi cosa..."
+              aria-label="Richiesta per la bio"
               rows="1"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -250,21 +260,23 @@ const BioCreator = () => {
           </div>
 
           <button
+            type="button"
             className={`send-btn-modern ${isLoading ? 'loading' : ''}`}
+            aria-label={isLoading ? 'Generazione in corso' : 'Genera la bio'}
             onClick={generateBio}
             disabled={isLoading || (!inputText.trim() && !selectedImage)}
           >
             {isLoading ? (
-              <div style={{ width: '20px', height: '20px', border: '2px solid rgba(0,0,0,0.2)', borderTopColor: '#000', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+              <span className="send-spinner" aria-hidden="true" />
             ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ marginLeft: '2px', marginTop: '1px' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style={{ marginLeft: '2px', marginTop: '1px' }}>
                 <path d="M22 2L11 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
           </button>
         </div>
-        {error && <div className="error-toast">{error}</div>}
+        {error && <div className="error-toast" role="alert">{error}</div>}
       </div>
     </div>
   );

@@ -1,4 +1,6 @@
 import React from 'react';
+import EditorToolbar, { KEYS, moveGroup } from '../../ui/EditorToolbar';
+import Icon from '../../ui/Icon';
 import './ToolbarNews.css';
 
 function ToolbarNews(props = {}) {
@@ -153,101 +155,86 @@ function ToolbarNews(props = {}) {
   };
 
 
-  // Renderizza il componente solo se è sicuro farlo
-  return (
-    <div className="toolnews">
-      <div className="toolnews-inner">
-        <div className="toolnews-section">
-          <div className="toolnews-row">
-            <button onClick={() => moveTitle('up')}>Tit↑</button>
-            <button onClick={() => moveTitle('down')}>Tit↓</button>
-            <button onClick={() => safeEnlargeTextSize(setTitleFontSize, fontStep)}>Tit+</button>
-            <button onClick={() => safeShrinkTextSize(setTitleFontSize, fontStep)}>Tit-</button>
+  const hasSelection = Boolean(selectedLogo || selectedBackground);
+  const textGroup = (id, label, name, move, setter) => ({
+    id, label, layout: 'pair', items: [
+      { id: `${id}-up`, area: 'up', icon: 'up', title: `${name}: sposta su`, onClick: () => move('up') },
+      { id: `${id}-down`, area: 'down', icon: 'down', title: `${name}: sposta giù`, onClick: () => move('down') },
+      { id: `${id}-plus`, area: 'plus', icon: 'plus', title: `${name}: testo più grande`, onClick: () => safeEnlargeTextSize(setter, fontStep) },
+      { id: `${id}-minus`, area: 'minus', icon: 'minus', title: `${name}: testo più piccolo`, onClick: () => safeShrinkTextSize(setter, fontStep) },
+    ],
+  });
+  const element = moveGroup({
+    id: 'elem', label: 'Elemento', name: 'Elemento selezionato',
+    move: moveSelectedElement, resize: resizeSelectedElement,
+    shortcuts: { up: KEYS.up, down: KEYS.down, left: KEYS.left, right: KEYS.right, plus: KEYS.plus, minus: KEYS.minus },
+  });
+  // Le scorciatoie dell'elemento agiscono solo con un logo o uno sfondo selezionato:
+  // senza selezione le frecce continuano a scorrere la pagina.
+  element.items = element.items.map(item => ({ ...item, enabled: () => hasSelection }));
+
+  const groups = [
+    textGroup('title', 'Titolo', 'Titolo', moveTitle, setTitleFontSize),
+    textGroup('text', 'Testo', 'Testo', moveText, setTextFontSize),
+    element,
+  ];
+
+  let rotation = null;
+  if (hasSelection) {
+    const activeId = selectedLogo || selectedBackground;
+    const activeType = selectedLogo ? 'logo' : 'background';
+    const items = selectedLogo ? safeLogos : safeBackgroundImages;
+    const activeRotation = items.find(i => i?.id === activeId)?.rotation ?? 0;
+    rotation = (
+      <div className="ce-tb-group ce-tb-rotation" role="group" aria-label="Rotazione elemento">
+        <span className="ce-tb-label" aria-hidden="true">Rotazione</span>
+        <div className="ce-tb-extra">
+          <div className="ce-tb-btns">
+            <button type="button" className="ce-tb-btn" data-wide="" data-tip={`Ruota di ${rotateStep}° a sinistra`} aria-label={`Ruota di ${rotateStep} gradi a sinistra`}
+              onClick={() => nudgeItemRotation(activeId, -rotateStep, activeType)}>
+              <Icon name="rotateLeft" /><span>{rotateStep}°</span>
+            </button>
+            <button type="button" className="ce-tb-btn" data-wide="" data-tip={`Ruota di ${rotateStep}° a destra`} aria-label={`Ruota di ${rotateStep} gradi a destra`}
+              onClick={() => nudgeItemRotation(activeId, rotateStep, activeType)}>
+              <Icon name="rotateRight" /><span>{rotateStep}°</span>
+            </button>
           </div>
+          <input
+            className="ce-range rot-slider"
+            type="range"
+            min="0"
+            max="360"
+            step={1}
+            aria-label="Rotazione in gradi"
+            value={activeRotation}
+            onChange={(e) => setItemRotation(activeId, Number(e.target.value), activeType)}
+          />
+          <label className="deg-input">
+            <span className="ce-sr">Gradi</span>
+            <input
+              className="ce-input"
+              type="number"
+              min="0"
+              max="360"
+              step={1}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={activeRotation}
+              onChange={(e) => setItemRotation(activeId, Number(e.target.value), activeType)}
+            />
+          </label>
+          <button type="button" className="ce-btn ce-btn--sm" onClick={() => setItemRotation(activeId, 0, activeType)}>
+            Reset
+          </button>
         </div>
-        
-        <div className="toolnews-section">
-          <div className="toolnews-row">
-            <button onClick={() => moveText('up')}>Testo↑</button>
-            <button onClick={() => moveText('down')}>Testo↓</button>
-            <button onClick={() => safeEnlargeTextSize(setTextFontSize, fontStep)}>Testo+</button>
-            <button onClick={() => safeShrinkTextSize(setTextFontSize, fontStep)}>Testo-</button>
-          </div>
-        </div>
-        
-        <div className="toolnews-section">
-          <div className="toolnews-row">
-            <button onClick={() => moveSelectedElement('up')}>Elem↑</button>
-            <button onClick={() => moveSelectedElement('down')}>Elem↓</button>
-            <button onClick={() => moveSelectedElement('right')}>Elem→</button>
-            <button onClick={() => moveSelectedElement('left')}>Elem←</button>
-            <button onClick={() => resizeSelectedElement('increase')}>Elem+</button>
-            <button onClick={() => resizeSelectedElement('decrease')}>Elem-</button>
-          </div>
-        </div>
-
-        {/* Sezione aggiunta: Rotazione Elemento (visibile se un logo o uno sfondo è selezionato) */}
-        {(selectedLogo || selectedBackground) && (() => {
-          const activeId = selectedLogo || selectedBackground;
-          const activeType = selectedLogo ? 'logo' : 'background';
-          const items = selectedLogo ? safeLogos : safeBackgroundImages;
-          const activeRotation = items.find(i => i?.id === activeId)?.rotation ?? 0;
-
-          return (
-            <div className="toolnews-section">
-              <div className="toolnews-row rot-row">
-                <button 
-                  type="button" 
-                  className="rot-btn" 
-                  onClick={() => nudgeItemRotation(activeId, -rotateStep, activeType)}
-                >
-                  ↺ {rotateStep}°
-                </button>
-
-                <button 
-                  type="button" 
-                  className="rot-btn" 
-                  onClick={() => nudgeItemRotation(activeId, rotateStep, activeType)}
-                >
-                  ↻ {rotateStep}°
-                </button>
-
-                <input
-                  className="rot-slider"
-                  type="range"
-                  min="0"
-                  max="360"
-                  step={1}
-                  value={activeRotation}
-                  onChange={(e) => setItemRotation(activeId, Number(e.target.value), activeType)}
-                />
-
-                <div className="deg-input">
-                  <input
-                    type="number"
-                    min="0"
-                    max="360"
-                    step={1}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={activeRotation}
-                    onChange={(e) => setItemRotation(activeId, Number(e.target.value), activeType)}
-                  />
-                </div>
-
-                <button 
-                  type="button" 
-                  className="rot-reset" 
-                  onClick={() => setItemRotation(activeId, 0, activeType)}
-                >
-                  Reset
-                </button>
-              </div>
-            </div>
-          );
-        })()}
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <EditorToolbar label="Comandi della news" groups={groups}>
+      {rotation}
+    </EditorToolbar>
   );
 
 }

@@ -1,12 +1,13 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import * as htmlToImage from 'html-to-image';
 import StartingXIPoster, { FORMATS, MODES, getLayout, parseFormationLines, normalizeOutfieldOrder } from './StartingXIPoster';
 import { KIT_PATTERNS, DEFAULT_KIT, DEFAULT_GK_KIT, resolveKit, pickGkKit, accentFromKit } from './kitPresets';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import { requestJson } from '../utils/apiClient';
 import { resolveTeamLogo } from '../utils/logoSearch';
 import './StartingXI.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 // Competizioni da cui la modalità automatica può pescare una partita.
 // Gli slug sono quelli del registry lato server (COMPETITION_URLS).
@@ -66,6 +67,19 @@ const StartingXI = () => {
 
     const [exporting, setExporting] = useState(false);
     const [openPanel, setOpenPanel] = useState('auto');
+
+    // Bozza automatica, annulla/ripeti e progetti.
+    useProject('starting-xi', {
+        format: [format, setFormat],
+        mode: [mode, setMode],
+        focus: [focus, setFocus],
+        title: [title, setTitle],
+        accent: [accent, setAccent],
+        accentAuto: [accentAuto, setAccentAuto],
+        brandLogo: [brandLogo, setBrandLogo],
+        home: [home, setHome],
+        away: [away, setAway]
+    });
 
     const layout = getLayout(format, mode);
     // maxScale < 1: l'anteprima resta identica in proporzioni ma viene
@@ -276,15 +290,10 @@ const StartingXI = () => {
                 // due volte lo stemma della prima squadra scaricata.
                 includeQueryParams: true,
             };
-            // html-to-image salta spesso immagini e font alla prima passata:
-            // si scaldano un paio di render e si tiene l'ultimo.
-            await htmlToImage.toJpeg(node, options);
-            await htmlToImage.toJpeg(node, options);
-            const dataUrl = await htmlToImage.toJpeg(node, options);
 
             const focusedName = mode === 'single' ? (focus === 'home' ? home.name : away.name) : `${home.name}_${away.name}`;
             const safe = focusedName.replace(/[^a-z0-9]+/gi, '_').toLowerCase() || 'starting_xi';
-            await saveImage(dataUrl, `starting_xi_${safe}.jpg`);
+            await exportPoster(node, options, `starting_xi_${safe}.jpg`);
         } catch (err) {
             console.error('Errore esportazione Starting XI', err);
         } finally {
@@ -300,7 +309,8 @@ const StartingXI = () => {
         <div className="sxi-panel">
             <button
                 type="button"
-                className={`sxi-panel-head ${openPanel === id ? 'open' : ''}`}
+                className={`sxi-panel-head ce-disclosure ${openPanel === id ? 'open' : ''}`}
+                aria-expanded={openPanel === id}
                 onClick={() => setOpenPanel(openPanel === id ? null : id)}
             >
                 <span>{label}</span>
@@ -311,38 +321,38 @@ const StartingXI = () => {
     );
 
     return (
-        <div className="sxi-wrapper">
+        <div className="sxi-wrapper ce-workspace">
             {/* Barra azioni (sticky su mobile) */}
-            <div className="sxi-topbar">
-                <h1>STARTING XI</h1>
-                <button onClick={exportImage} disabled={exporting} className="sxi-download">
-                    <i className="fa-solid fa-download" /> {exporting ? 'Genero…' : 'Download'}
+            <div className="sxi-topbar ce-sidebar-head">
+                <h1 className="ce-sidebar-title">Starting XI</h1>
+                <button onClick={exportImage} disabled={exporting} className="sxi-download ce-btn ce-btn--primary">
+                    <Icon name="download" size={16} /> {exporting ? 'Genero…' : 'Download'}
                 </button>
             </div>
 
-            <aside className="sxi-sidebar">
+            <aside className="sxi-sidebar ce-panel">
                 {/* --- Formato e impaginazione --- */}
                 {panel('layout', 'Formato e impaginazione', (
                     <>
-                        <label className="sxi-label">Dimensioni canvas</label>
+                        <label className="sxi-label ce-label">Dimensioni canvas</label>
                         <div className="sxi-chips">
                             {FORMATS.map(f => (
                                 <button
                                     key={f.id}
                                     type="button"
-                                    className={`sxi-chip ${format === f.id ? 'active' : ''}`}
+                                    className={`sxi-chip ce-chip ${format === f.id ? 'active' : ''}`}
                                     onClick={() => setFormat(f.id)}
                                 >{f.label}</button>
                             ))}
                         </div>
 
-                        <label className="sxi-label">Grafica</label>
+                        <label className="sxi-label ce-label">Grafica</label>
                         <div className="sxi-chips">
                             {MODES.map(m => (
                                 <button
                                     key={m.id}
                                     type="button"
-                                    className={`sxi-chip ${mode === m.id ? 'active' : ''}`}
+                                    className={`sxi-chip ce-chip ${mode === m.id ? 'active' : ''}`}
                                     onClick={() => setMode(m.id)}
                                 >{m.label}</button>
                             ))}
@@ -350,12 +360,12 @@ const StartingXI = () => {
 
                         {mode === 'single' && (
                             <>
-                                <label className="sxi-label">Squadra da mostrare in campo</label>
+                                <label className="sxi-label ce-label">Squadra da mostrare in campo</label>
                                 <div className="sxi-chips">
-                                    <button type="button" className={`sxi-chip ${focus === 'home' ? 'active' : ''}`} onClick={() => setFocus('home')}>
+                                    <button type="button" className={`sxi-chip ce-chip ${focus === 'home' ? 'active' : ''}`} onClick={() => setFocus('home')}>
                                         {home.name || 'Casa'}
                                     </button>
-                                    <button type="button" className={`sxi-chip ${focus === 'away' ? 'active' : ''}`} onClick={() => setFocus('away')}>
+                                    <button type="button" className={`sxi-chip ce-chip ${focus === 'away' ? 'active' : ''}`} onClick={() => setFocus('away')}>
                                         {away.name || 'Ospite'}
                                     </button>
                                 </div>
@@ -364,14 +374,14 @@ const StartingXI = () => {
 
                         <div className="sxi-grid2">
                             <div>
-                                <label className="sxi-label">Titolo</label>
-                                <input className="sxi-input" value={title} onChange={e => setTitle(e.target.value)} />
+                                <label className="sxi-label ce-label">Titolo</label>
+                                <input className="sxi-input ce-input" value={title} onChange={e => setTitle(e.target.value)} />
                             </div>
                             <div>
-                                <label className="sxi-label">Colore sfondo</label>
+                                <label className="sxi-label ce-label">Colore sfondo</label>
                                 <input
                                     type="color"
-                                    className="sxi-color"
+                                    className="sxi-color ce-color"
                                     value={effectiveAccent}
                                     onChange={e => { setAccent(e.target.value); setAccentAuto(false); }}
                                 />
@@ -379,7 +389,7 @@ const StartingXI = () => {
                         </div>
 
                         {mode === 'single' && (
-                            <label className="sxi-check">
+                            <label className="sxi-check ce-check">
                                 <input
                                     type="checkbox"
                                     checked={accentAuto}
@@ -389,11 +399,11 @@ const StartingXI = () => {
                             </label>
                         )}
 
-                        <label className="sxi-label">Logo testata</label>
+                        <label className="sxi-label ce-label">Logo testata</label>
                         <div className="sxi-row">
                             <input type="file" accept="image/*" onChange={handleBrandLogoUpload} className="sxi-file" />
-                            <button type="button" className="sxi-mini" onClick={() => setBrandLogo('/loghi/Logo CE bianco.png')}>Default</button>
-                            <button type="button" className="sxi-mini" onClick={() => setBrandLogo(null)}>Nessuno</button>
+                            <button type="button" className="sxi-mini ce-btn ce-btn--sm" onClick={() => setBrandLogo('/loghi/Logo CE bianco.png')}>Default</button>
+                            <button type="button" className="sxi-mini ce-btn ce-btn--sm" onClick={() => setBrandLogo(null)}>Nessuno</button>
                         </div>
                     </>
                 ))}
@@ -401,29 +411,29 @@ const StartingXI = () => {
                 {/* --- Modalità automatica --- */}
                 {panel('auto', 'Modalità facile — formazioni ufficiali', (
                     <>
-                        <p className="sxi-hint">
+                        <p className="sxi-hint ce-hint">
                             Sceglie una partita e compila da sola squadre, loghi, modulo, titolari con
                             numero, panchina e colori maglia.
                         </p>
 
-                        <label className="sxi-label">Competizione</label>
+                        <label className="sxi-label ce-label">Competizione</label>
                         <select
-                            className="sxi-input"
+                            className="sxi-input ce-input"
                             value={selectedComp}
                             onChange={e => setSelectedComp(parseInt(e.target.value, 10))}
                         >
                             {COMPETITIONS.map((c, i) => <option key={c.label} value={i}>{c.label}</option>)}
                         </select>
 
-                        <button type="button" className="sxi-primary" onClick={searchMatches} disabled={loadingMatches}>
+                        <button type="button" className="sxi-primary ce-btn ce-btn--primary ce-btn--block" onClick={searchMatches} disabled={loadingMatches}>
                             {loadingMatches ? 'Cerco partite…' : 'Cerca partite'}
                         </button>
 
-                        {autoError && <div className="sxi-alert error">{autoError}</div>}
-                        {autoNote && <div className="sxi-alert ok">{autoNote}</div>}
+                        {autoError && <div className="sxi-alert ce-alert error">{autoError}</div>}
+                        {autoNote && <div className="sxi-alert ce-alert ok">{autoNote}</div>}
 
                         {mode === 'single' && matches.length > 0 && (
-                            <p className="sxi-hint">
+                            <p className="sxi-hint ce-hint">
                                 La grafica mostra una sola squadra: scegli quale delle due importare.
                             </p>
                         )}
@@ -437,15 +447,15 @@ const StartingXI = () => {
                                     <div className="sxi-match-teams">{m.homeTeam} — {m.awayTeam}</div>
                                     {mode === 'single' ? (
                                         <div className="sxi-row">
-                                            <button type="button" className="sxi-mini" disabled={importing} onClick={() => importMatch(m, 'home')}>
+                                            <button type="button" className="sxi-mini ce-btn ce-btn--sm" disabled={importing} onClick={() => importMatch(m, 'home')}>
                                                 {cleanTeamName(m.homeTeam)}
                                             </button>
-                                            <button type="button" className="sxi-mini" disabled={importing} onClick={() => importMatch(m, 'away')}>
+                                            <button type="button" className="sxi-mini ce-btn ce-btn--sm" disabled={importing} onClick={() => importMatch(m, 'away')}>
                                                 {cleanTeamName(m.awayTeam)}
                                             </button>
                                         </div>
                                     ) : (
-                                        <button type="button" className="sxi-mini wide" disabled={importing} onClick={() => importMatch(m, null)}>
+                                        <button type="button" className="sxi-mini wide ce-btn ce-btn--sm" disabled={importing} onClick={() => importMatch(m, null)}>
                                             {importing && selectedMatchId === m.matchId ? 'Importo…' : 'Importa formazioni'}
                                         </button>
                                     )}
@@ -473,7 +483,7 @@ const StartingXI = () => {
             </aside>
 
             {/* Anteprima */}
-            <main className="sxi-preview" ref={previewAreaRef}>
+            <main className="sxi-preview ce-stage" ref={previewAreaRef}>
                 <div
                     className="sxi-stage"
                     style={{
@@ -520,7 +530,7 @@ const KitEditor = ({ label, kit, onChange }) => (
                 <input type="color" value={kit.number} onChange={e => onChange({ number: e.target.value })} />
             </label>
         </div>
-        <select className="sxi-input" value={kit.pattern} onChange={e => onChange({ pattern: e.target.value })}>
+        <select className="sxi-input ce-input" value={kit.pattern} onChange={e => onChange({ pattern: e.target.value })}>
             {KIT_PATTERNS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
         </select>
     </div>
@@ -545,17 +555,17 @@ const TeamEditor = ({ side, team, onTeam, onKit, onPlayer, onLogoUpload }) => {
         <>
             <div className="sxi-grid2">
                 <div>
-                    <label className="sxi-label">Nome squadra</label>
+                    <label className="sxi-label ce-label">Nome squadra</label>
                     <input
-                        className="sxi-input"
+                        className="sxi-input ce-input"
                         value={team.name}
                         onChange={e => onTeam(side, { name: e.target.value.toUpperCase() })}
                     />
                 </div>
                 <div>
-                    <label className="sxi-label">Modulo</label>
+                    <label className="sxi-label ce-label">Modulo</label>
                     <select
-                        className="sxi-input"
+                        className="sxi-input ce-input"
                         value={team.formation}
                         onChange={e => onTeam(side, { formation: e.target.value })}
                     >
@@ -564,29 +574,29 @@ const TeamEditor = ({ side, team, onTeam, onKit, onPlayer, onLogoUpload }) => {
                 </div>
             </div>
 
-            <label className="sxi-label">Logo</label>
+            <label className="sxi-label ce-label">Logo</label>
             <div className="sxi-row">
                 <input type="file" accept="image/*" onChange={onLogoUpload} className="sxi-file" />
-                <button type="button" className="sxi-mini" onClick={() => onTeam(side, { logo: null })}>Rimuovi</button>
+                <button type="button" className="sxi-mini ce-btn ce-btn--sm" onClick={() => onTeam(side, { logo: null })}>Rimuovi</button>
             </div>
 
             <KitEditor label="Maglia titolari" kit={team.kit} onChange={patch => onKit(side, 'kit', patch)} />
             <KitEditor label="Maglia portiere" kit={team.gkKit} onChange={patch => onKit(side, 'gkKit', patch)} />
 
-            <label className="sxi-label">Titolari</label>
-            <p className="sxi-hint">Dentro ogni reparto l'ordine è quello del campo, da sinistra a destra.</p>
+            <label className="sxi-label ce-label">Titolari</label>
+            <p className="sxi-hint ce-hint">Dentro ogni reparto l'ordine è quello del campo, da sinistra a destra.</p>
             <div className="sxi-players">
                 {team.players.map((p, i) => (
                     <div key={i} className="sxi-player">
                         <span className="sxi-role">{roleLabels[i] || `GIOCATORE ${i + 1}`}</span>
                         <input
-                            className="sxi-num"
+                            className="sxi-num ce-input"
                             value={p.num}
                             placeholder="N°"
                             onChange={e => onPlayer(side, i, { num: e.target.value })}
                         />
                         <input
-                            className="sxi-input"
+                            className="sxi-input ce-input"
                             value={p.name}
                             placeholder="COGNOME"
                             onChange={e => onPlayer(side, i, { name: e.target.value.toUpperCase() })}
@@ -595,9 +605,9 @@ const TeamEditor = ({ side, team, onTeam, onKit, onPlayer, onLogoUpload }) => {
                 ))}
             </div>
 
-            <label className="sxi-label">Panchina (un nome per riga)</label>
+            <label className="sxi-label ce-label">Panchina (un nome per riga)</label>
             <textarea
-                className="sxi-input sxi-textarea"
+                className="sxi-input sxi-textarea ce-input"
                 rows={5}
                 value={team.bench.join('\n')}
                 onChange={e => onTeam(side, {

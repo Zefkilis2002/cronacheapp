@@ -22,10 +22,17 @@ body {
     max-width: 1000px;
     margin: 0 auto;
     padding: 0.5rem;
-    padding-top: 70px;
-    padding-bottom: 140px;
+    padding-top: calc(var(--ce-nav-h) + 12px);
+    /* Spazio per la barra comandi in basso: altezza reale, misurata da EditorToolbar */
+    padding-bottom: calc(var(--ce-toolbar-h) + 32px);
     box-sizing: border-box;
     overflow-x: hidden;
+}
+
+/* FullTime annida un secondo .App: niente doppio margine sotto la navbar */
+.App .App {
+    min-height: 0;
+    padding: 0;
 }
 
 .main-content {
@@ -38,7 +45,7 @@ body {
 /* Mobile styles */
 @media (max-width: 768px) {
     .App {
-        padding: 65px 0.5rem 180px 0.5rem;
+        padding: calc(var(--ce-nav-h) + 8px) 0.5rem calc(var(--ce-toolbar-h) + 24px) 0.5rem;
         width: 100%;
         box-sizing: border-box;
         overflow-x: hidden;

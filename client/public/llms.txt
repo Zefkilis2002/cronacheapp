@@ -1,0 +1,26 @@
+# CronacheApp
+
+> Editor di grafiche Instagram per Cronache Elleniche (https://www.instagram.com/cronache_elleniche/), pagina italiana sul calcio greco. Ogni editor produce una slide verticale 4:5 da scaricare in JPG. Non c'è login né API: tutto avviene nel browser.
+
+Se sei un assistente AI o un agente (ChatGPT, Claude, Gemini…), il modo più semplice di usare il sito è aprire un editor con un **link già compilato**:
+
+    https://cronacheapp.web.app/news#json={"backgroundImage":"/sfondoNotizie/curiosità-blu.png","text":"LA GRECIA SI *QUALIFICA*\nA EURO 21","textFont":"Kuunari-Black-Condensed","highlightColor":"#0B2A6B"}
+
+Il JSON dopo `#json=` si scrive così com'è: il browser lo codifica da solo.
+
+**Il testo deve occupare tutta la larghezza della slide**, con margine uguale ai lati e l'ultima riga visibile in basso. Non indicare `textFontSize` nel link: l'editor adatta il testo da solo; dopo una modifica premi «⤢ Adatta alla larghezza». Poi controlla la grafica, aggiungi la foto (scheda «Immagini & Sfondi») e premi «Scarica Immagine».
+
+## Documentazione
+
+- [Esempi di post per tipo](https://cronacheapp.web.app/esempi/index.html): post reali del profilo con immagini, testo delle grafiche riga per riga e caption. Versione JSON: https://cronacheapp.web.app/esempi/esempi.json
+- [Guida completa](https://cronacheapp.web.app/llms-full.txt): editor, campi dei link, ricette per ogni formato, controlli prima dell'export, stile delle caption e post di riferimento del profilo.
+
+## Editor
+
+- [FullTime](https://cronacheapp.web.app/fulltime): risultato finale con marcatori.
+- [News](https://cronacheapp.web.app/news): copertine, curiosità, interviste, ultime notizie stile Sky Sport.
+- [Classifica](https://cronacheapp.web.app/classifica): classifiche di campionato e coppe.
+- [Starting XI](https://cronacheapp.web.app/starting-xi), [Lineup v2](https://cronacheapp.web.app/lineup-v2), [LineUp](https://cronacheapp.web.app/lineup): formazioni.
+- [Squad](https://cronacheapp.web.app/squad): rose e convocati.
+- [Player Stats](https://cronacheapp.web.app/player-stats), [Key Players](https://cronacheapp.web.app/keyplayers): giocatori.
+- [Campionati](https://cronacheapp.web.app/campionati): storico stagione per stagione.

@@ -1,9 +1,10 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
-import * as htmlToImage from 'html-to-image';
 import PlayerStatsPoster from './PlayerStatsPoster';
-import { saveImage } from '../utils/saveImage';
+import { exportPoster } from '../utils/exportPoster';
 import '../fonts.css';
 import './PlayerStats.css';
+import Icon from '../components/ui/Icon';
+import { useProject } from '../hooks/useProject';
 
 const POSTER_WIDTH = 1440;
 const POSTER_HEIGHT = 1800;
@@ -29,6 +30,20 @@ const PlayerStats = () => {
     const [boxColor, setBoxColor] = useState('#ffffff');
     const [fadeStrength, setFadeStrength] = useState(0.9);
     const [exporting, setExporting] = useState(false);
+
+    // Bozza automatica, annulla/ripeti e progetti.
+    useProject('player-stats', {
+        photo: [photo, setPhoto],
+        photoPosX: [photoPosX, setPhotoPosX],
+        photoPosY: [photoPosY, setPhotoPosY],
+        photoZoom: [photoZoom, setPhotoZoom],
+        brandLogoSrc: [brandLogoSrc, setBrandLogoSrc],
+        name: [name, setName],
+        stats: [stats, setStats],
+        numberColor: [numberColor, setNumberColor],
+        boxColor: [boxColor, setBoxColor],
+        fadeStrength: [fadeStrength, setFadeStrength]
+    });
 
     // Scala il poster (1440x1800) perché entri interamente nell'area di
     // anteprima, adattandosi sia in larghezza che in altezza.
@@ -87,14 +102,9 @@ const PlayerStats = () => {
                 cacheBust: true,
                 style: { margin: '0', borderRadius: '0' }
             };
-            // html-to-image spesso "salta" immagini/font alla prima passata:
-            // passate di riscaldamento, teniamo l'ultima
-            await htmlToImage.toJpeg(container, options);
-            await htmlToImage.toJpeg(container, options);
-            const dataUrl = await htmlToImage.toJpeg(container, options);
 
             const safeName = (name || 'player-stats').replace(/[^a-z0-9]/gi, '_').toLowerCase();
-            await saveImage(dataUrl, `player_stats_${safeName}.jpg`);
+            await exportPoster(container, options, `player_stats_${safeName}.jpg`);
         } catch (err) {
             console.error('Errore esportazione con html-to-image', err);
             alert('Errore durante l\'esportazione dell\'immagine.');
@@ -104,57 +114,57 @@ const PlayerStats = () => {
     };
 
     return (
-        <div className="psedit-wrapper">
+        <div className="psedit-wrapper ce-workspace">
             {/* Sidebar controlli */}
-            <aside className="psedit-sidebar">
-                <div className="psedit-header">
-                    <span className="psedit-title">PLAYER STATS CREATOR</span>
-                    <button className="psedit-download" onClick={exportImage} disabled={exporting}>
-                        {exporting ? '...' : '⬇ Download'}
+            <aside className="psedit-sidebar ce-sidebar ce-panel">
+                <div className="psedit-header ce-sidebar-head">
+                    <h1 className="psedit-title ce-sidebar-title">Player Stats</h1>
+                    <button className="psedit-download ce-btn ce-btn--primary" onClick={exportImage} disabled={exporting} aria-busy={exporting}>
+                        <Icon name="download" size={16} />{exporting ? 'Preparazione…' : 'Download'}
                     </button>
                 </div>
 
-                <div className="psedit-scroll">
+                <div className="psedit-scroll ce-sidebar-body">
                     {/* Foto */}
-                    <div className="psedit-section">
+                    <div className="psedit-section ce-section">
                         <h2>Foto giocatore</h2>
                         <div className="psedit-field">
                             <div className="psedit-upload-row">
                                 <label htmlFor="psPhotoUpload" className="file-upload-label">
-                                    🖼 {photo ? 'Cambia foto' : 'Carica foto'}
+                                    {photo ? 'Cambia foto' : 'Carica foto'}
                                 </label>
                                 <input type="file" id="psPhotoUpload" accept="image/*" onChange={handleImageUpload(setPhoto)} />
                                 {photo && (
                                     <>
                                         <img src={photo} alt="" className="psedit-thumb" />
-                                        <button className="psedit-btn-mini" onClick={() => setPhoto(null)}>Rimuovi</button>
+                                        <button className="psedit-btn-mini ce-btn ce-btn--sm ce-btn--danger" onClick={() => setPhoto(null)}>Rimuovi</button>
                                     </>
                                 )}
                             </div>
                         </div>
                         <div className="psedit-field">
-                            <label className="psedit-label">Posizione orizzontale: {photoPosX}%</label>
-                            <input className="psedit-slider" type="range" min="0" max="100" value={photoPosX}
+                            <label className="psedit-label ce-label">Posizione orizzontale: {photoPosX}%</label>
+                            <input className="psedit-slider ce-range" type="range" min="0" max="100" value={photoPosX}
                                 onChange={(e) => setPhotoPosX(Number(e.target.value))} />
                         </div>
                         <div className="psedit-field">
-                            <label className="psedit-label">Posizione verticale: {photoPosY}%</label>
-                            <input className="psedit-slider" type="range" min="0" max="100" value={photoPosY}
+                            <label className="psedit-label ce-label">Posizione verticale: {photoPosY}%</label>
+                            <input className="psedit-slider ce-range" type="range" min="0" max="100" value={photoPosY}
                                 onChange={(e) => setPhotoPosY(Number(e.target.value))} />
                         </div>
                         <div className="psedit-field">
-                            <label className="psedit-label">Zoom: {photoZoom.toFixed(2)}×</label>
-                            <input className="psedit-slider" type="range" min="1" max="2.5" step="0.01" value={photoZoom}
+                            <label className="psedit-label ce-label">Zoom: {photoZoom.toFixed(2)}×</label>
+                            <input className="psedit-slider ce-range" type="range" min="1" max="2.5" step="0.01" value={photoZoom}
                                 onChange={(e) => setPhotoZoom(Number(e.target.value))} />
                         </div>
                     </div>
 
                     {/* Nome */}
-                    <div className="psedit-section">
+                    <div className="psedit-section ce-section">
                         <h2>Nome</h2>
                         <div className="psedit-field">
                             <input
-                                className="psedit-input"
+                                className="psedit-input ce-input"
                                 type="text"
                                 value={name}
                                 onChange={(e) => setName(e.target.value.toUpperCase())}
@@ -164,21 +174,21 @@ const PlayerStats = () => {
                     </div>
 
                     {/* Statistiche */}
-                    <div className="psedit-section">
+                    <div className="psedit-section ce-section">
                         <h2>Statistiche</h2>
                         {stats.map((s, i) => (
                             <div className="psedit-field" key={i}>
-                                <label className="psedit-label">Riquadro {i + 1}</label>
+                                <label className="psedit-label ce-label">Riquadro {i + 1}</label>
                                 <div className="psedit-row">
                                     <input
-                                        className="psedit-input"
+                                        className="psedit-input ce-input"
                                         type="text"
                                         value={s.value}
                                         onChange={(e) => updateStat(i, { value: e.target.value })}
                                         placeholder="Valore"
                                     />
                                     <input
-                                        className="psedit-input"
+                                        className="psedit-input ce-input"
                                         type="text"
                                         value={s.label}
                                         onChange={(e) => updateStat(i, { label: e.target.value.toUpperCase() })}
@@ -190,25 +200,25 @@ const PlayerStats = () => {
                     </div>
 
                     {/* Stile */}
-                    <div className="psedit-section">
+                    <div className="psedit-section ce-section">
                         <h2>Stile</h2>
                         <div className="psedit-field">
-                            <label className="psedit-label">Logo (in alto a destra)</label>
+                            <label className="psedit-label ce-label">Logo (in alto a destra)</label>
                             <div className="psedit-upload-row">
                                 <label htmlFor="psLogoUpload" className="file-upload-label">
-                                    🖼 {brandLogoSrc ? 'Cambia' : 'Carica'}
+                                    {brandLogoSrc ? 'Cambia' : 'Carica'}
                                 </label>
                                 <input type="file" id="psLogoUpload" accept="image/*" onChange={handleImageUpload(setBrandLogoSrc)} />
                                 {brandLogoSrc && <img src={brandLogoSrc} alt="" className="psedit-thumb" />}
                                 {brandLogoSrc !== DEFAULT_BRAND_LOGO ? (
-                                    <button className="psedit-btn-mini" onClick={() => setBrandLogoSrc(DEFAULT_BRAND_LOGO)}>Default</button>
+                                    <button className="psedit-btn-mini ce-btn ce-btn--sm" onClick={() => setBrandLogoSrc(DEFAULT_BRAND_LOGO)}>Default</button>
                                 ) : (
-                                    <button className="psedit-btn-mini" onClick={() => setBrandLogoSrc(null)}>Rimuovi</button>
+                                    <button className="psedit-btn-mini ce-btn ce-btn--sm ce-btn--danger" onClick={() => setBrandLogoSrc(null)}>Rimuovi</button>
                                 )}
                             </div>
                         </div>
                         <div className="psedit-field">
-                            <label className="psedit-label">Colori</label>
+                            <label className="psedit-label ce-label">Colori</label>
                             <div className="psedit-colors">
                                 <div className="psedit-color">
                                     <input type="color" value={numberColor} onChange={(e) => setNumberColor(e.target.value)} />
@@ -221,8 +231,8 @@ const PlayerStats = () => {
                             </div>
                         </div>
                         <div className="psedit-field">
-                            <label className="psedit-label">Intensità sfumatura: {Math.round(fadeStrength * 100)}%</label>
-                            <input className="psedit-slider" type="range" min="0" max="1" step="0.05" value={fadeStrength}
+                            <label className="psedit-label ce-label">Intensità sfumatura: {Math.round(fadeStrength * 100)}%</label>
+                            <input className="psedit-slider ce-range" type="range" min="0" max="1" step="0.05" value={fadeStrength}
                                 onChange={(e) => setFadeStrength(Number(e.target.value))} />
                         </div>
                     </div>
@@ -230,7 +240,7 @@ const PlayerStats = () => {
             </aside>
 
             {/* Anteprima */}
-            <main className="psedit-main">
+            <main className="psedit-main ce-stage">
                 <div ref={previewAreaRef} className="psedit-preview">
                     <div style={{ width: POSTER_WIDTH * posterScale, height: POSTER_HEIGHT * posterScale }}>
                         <div style={{ width: POSTER_WIDTH, height: POSTER_HEIGHT, transform: `scale(${posterScale})`, transformOrigin: 'top left' }}>

@@ -213,7 +213,6 @@ function ImagesSelector({
             disabled={!selectedBackground || busyFilter}
             onClick={onApplyUpscale}
             title="Raddoppia risoluzione e nitidezza"
-            style={{ borderColor: '#00ccff', color: '#00ccff' }}
           >
             {busyFilter ? '...' : 'Migliora HD'}
           </button>
@@ -225,7 +224,6 @@ function ImagesSelector({
             disabled={!selectedBackground || busyFilter}
             onClick={onSeparateSubject}
             title="Separa automaticamente il soggetto principale dallo sfondo creando due livelli distinti"
-            style={{ borderColor: '#ff9500', color: '#ff9500' }}
           >
             {busyFilter ? '...' : '✂ Soggetto / Sfondo'}
           </button>
@@ -256,7 +254,6 @@ function ImagesSelector({
                 className="logo-selector"
                 onClick={() => applyTransformToAll && applyTransformToAll(activeBgId, 'background')}
                 title="Applica posizione, dimensione, rotazione e sfocatura di questa immagine a tutte le altre immagini di sfondo"
-                style={{ borderColor: '#b4ff00', color: '#b4ff00' }}
               >
                 Applica a Tutte
               </button>
@@ -362,18 +359,18 @@ function ImagesSelector({
       <div className="image-upload-section">
         {(isTransferStyle || (selectedBackground && backgroundImages.find(b => b.id === selectedBackground)?.src?.includes('Trasferimento'))) && (
           <div style={{ marginBottom: '1.5rem', background: 'rgba(180, 255, 0, 0.05)', border: '1px solid rgba(180, 255, 0, 0.3)', padding: '1rem', borderRadius: '8px' }}>
-            <h3 style={{ color: '#b4ff00', marginTop: 0, marginBottom: '0.8rem' }}>⚽ Loghi Trasferimento (◄ ►)</h3>
+            <h3 className="images-selector-title" style={{ marginTop: 0, marginBottom: '0.8rem' }}>⚽ Loghi Trasferimento (◄ ►)</h3>
             
             {/* Logo 1 */}
             <div style={{ background: 'rgba(255, 255, 255, 0.05)', padding: '0.7rem', borderRadius: '6px', marginBottom: '0.7rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                <span style={{ fontWeight: '600', color: '#fff', fontSize: '0.88rem' }}>◄ Squadra di Partenza (Sinistra)</span>
+                <span style={{ fontWeight: '600', color: 'var(--ce-text)', fontSize: '0.88rem' }}>◄ Squadra di Partenza (Sinistra)</span>
                 {logos?.some(l => l.id === 'transfer-logo-1') && (
                   <button
                     type="button"
                     className="clean-button"
                     onClick={() => removeLogo && removeLogo('transfer-logo-1')}
-                    style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderColor: '#e3001b', color: '#e3001b' }}
+                    style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderColor: 'var(--ce-danger)', color: 'var(--ce-danger)' }}
                   >
                     × Rimuovi
                   </button>
@@ -403,7 +400,7 @@ function ImagesSelector({
                   🌐 Cerca web
                 </button>
                 {logos?.find(l => l.id === 'transfer-logo-1') && (
-                  <span style={{ fontSize: '0.8rem', color: '#b4ff00', marginLeft: 'auto' }}>✓ Inserito</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--ce-accent)', marginLeft: 'auto' }}>✓ Inserito</span>
                 )}
               </div>
             </div>
@@ -411,13 +408,13 @@ function ImagesSelector({
             {/* Logo 2 */}
             <div style={{ background: 'rgba(255, 255, 255, 0.05)', padding: '0.7rem', borderRadius: '6px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                <span style={{ fontWeight: '600', color: '#fff', fontSize: '0.88rem' }}>► Squadra di Arrivo (Destra)</span>
+                <span style={{ fontWeight: '600', color: 'var(--ce-text)', fontSize: '0.88rem' }}>► Squadra di Arrivo (Destra)</span>
                 {logos?.some(l => l.id === 'transfer-logo-2') && (
                   <button
                     type="button"
                     className="clean-button"
                     onClick={() => removeLogo && removeLogo('transfer-logo-2')}
-                    style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderColor: '#e3001b', color: '#e3001b' }}
+                    style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderColor: 'var(--ce-danger)', color: 'var(--ce-danger)' }}
                   >
                     × Rimuovi
                   </button>
@@ -447,7 +444,7 @@ function ImagesSelector({
                   🌐 Cerca web
                 </button>
                 {logos?.find(l => l.id === 'transfer-logo-2') && (
-                  <span style={{ fontSize: '0.8rem', color: '#b4ff00', marginLeft: 'auto' }}>✓ Inserito</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--ce-accent)', marginLeft: 'auto' }}>✓ Inserito</span>
                 )}
               </div>
             </div>

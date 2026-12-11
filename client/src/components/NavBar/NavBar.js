@@ -1,72 +1,116 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import ProjectBar from '../ui/ProjectBar';
+import Icon from '../ui/Icon';
 import './NavBar.css';
 
-const NavBar = () => {
+const MAIN = [
+  { to: '/', label: 'Home' },
+  { to: '/fulltime', label: 'FullTime' },
+  { to: '/news', label: 'News' },
+  { to: '/classifica', label: 'Classifica' },
+  { to: '/bio-creator', label: 'Bio Creator' },
+];
+
+const GRAPHICS = [
+  { to: '/lineup', label: 'LineUp' },
+  { to: '/lineup-v2', label: 'Lineup v2' },
+  { to: '/starting-xi', label: 'Starting XI' },
+  { to: '/squad', label: 'Squad' },
+  { to: '/keyplayers', label: 'Key Players' },
+  { to: '/player-stats', label: 'Player Stats' },
+  { to: '/campionati', label: 'Campionati' },
+];
+
+const NavBar = ({ onSearch }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [sticky, setSticky] = useState(false);
-  // Sottomenu "Grafiche": su desktop si apre in hover (via CSS), su mobile
-  // con un tap (questo stato)
+  // Sottomenu "Grafiche" su desktop: hover (CSS) oppure clic/tastiera (stato).
   const [graphicsOpen, setGraphicsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+  const { pathname } = useLocation();
+  const inGraphics = GRAPHICS.some(item => item.to === pathname);
 
-  // Toggle the menu on mobile
-  const toggleMenu = () => setIsOpen(!isOpen);
-
-  // Chiude tutto quando si clicca una voce (utile soprattutto su mobile)
   const closeAll = () => {
     setIsOpen(false);
     setGraphicsOpen(false);
   };
 
-  // Sticky NavBar when scrolling
+  // Cambio pagina (anche da Ctrl+K o dai link della dashboard): menu chiusi.
+  useEffect(() => { closeAll(); }, [pathname]);
+
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 50) {
-        setSticky(true);
-      } else {
-        setSticky(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = () => setSticky(window.scrollY > 8);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen && !graphicsOpen) return undefined;
+    const onKey = event => { if (event.key === 'Escape') closeAll(); };
+    const outside = event => {
+      if (graphicsOpen && !dropdownRef.current?.contains(event.target)) setGraphicsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', outside);
+    };
+  }, [isOpen, graphicsOpen]);
+
+  const link = item => (
+    <li key={item.to}><NavLink to={item.to} end onClick={closeAll}>{item.label}</NavLink></li>
+  );
+
   return (
-    <nav className={`navbar ${sticky ? 'sticky' : ''}`}>
-      <div className="navbar-logo">
-        <Link to="/">CronacheApp</Link>
-      </div>
-      <ul className={`nav-links ${isOpen ? 'open' : ''}`}>
-        <li><Link to="/" onClick={closeAll}>FullTime</Link></li>
-        <li><Link to="/news" onClick={closeAll}>News</Link></li>
-        <li><Link to="/classifica" onClick={closeAll}>Classifica</Link></li>
-        <li><Link to="/bio-creator" onClick={closeAll}>Bio Creator</Link></li>
-        <li className={`dropdown ${graphicsOpen ? 'open' : ''}`}>
+    <nav className={`navbar ${sticky ? 'sticky' : ''}`} aria-label="Principale">
+      <Link to="/" className="navbar-logo" aria-label="CronacheApp, vai alla dashboard">
+        <span className="navbar-mark" aria-hidden="true">CE</span>
+        <span className="navbar-word">Cronache<b>App</b></span>
+      </Link>
+
+      <ul className="nav-links">
+        {MAIN.map(link)}
+        <li className={`dropdown ${graphicsOpen ? 'open' : ''}`} ref={dropdownRef}>
           <button
             type="button"
-            className="dropdown-trigger"
+            className={`dropdown-trigger ${inGraphics ? 'active' : ''}`}
             aria-haspopup="true"
             aria-expanded={graphicsOpen}
             onClick={() => setGraphicsOpen(o => !o)}
           >
-            Grafiche <span className="dropdown-caret" aria-hidden="true">▾</span>
+            Grafiche <Icon name="chevron" />
           </button>
-          <ul className="dropdown-menu">
-            <li><Link to="/lineup" onClick={closeAll}>LineUp</Link></li>
-            <li><Link to="/lineup-v2" onClick={closeAll}>Lineup v2</Link></li>
-            <li><Link to="/starting-xi" onClick={closeAll}>Starting XI</Link></li>
-            <li><Link to="/squad" onClick={closeAll}>Squad</Link></li>
-            <li><Link to="/keyplayers" onClick={closeAll}>Key Players</Link></li>
-            <li><Link to="/player-stats" onClick={closeAll}>Player Stats</Link></li>
-            <li><Link to="/campionati" onClick={closeAll}>Campionati</Link></li>
-          </ul>
+          <ul className="dropdown-menu">{GRAPHICS.map(link)}</ul>
         </li>
       </ul>
-      <button className="hamburger" aria-label="Toggle menu" onClick={toggleMenu}>
-        <span className="bar"></span>
-        <span className="bar"></span>
-        <span className="bar"></span>
-      </button>
+
+      <div className="navbar-actions">
+        <ProjectBar />
+        <button type="button" className="navbar-search" onClick={onSearch} aria-label="Cerca strumenti e progetti" title="Cerca (Ctrl+K)">
+          <Icon name="search" /><span className="navbar-search-text">Cerca</span><kbd>Ctrl K</kbd>
+        </button>
+        <button
+          type="button"
+          className={`hamburger ${isOpen ? 'open' : ''}`}
+          aria-label={isOpen ? 'Chiudi menu' : 'Apri menu'}
+          aria-expanded={isOpen}
+          aria-controls="ce-mobile-menu"
+          onClick={() => setIsOpen(o => !o)}
+        >
+          <Icon name={isOpen ? 'close' : 'menu'} />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div className="mobile-menu" id="ce-mobile-menu">
+          <p className="mobile-menu-title">Strumenti</p>
+          <ul>{MAIN.map(link)}</ul>
+          <p className="mobile-menu-title">Grafiche</p>
+          <ul>{GRAPHICS.map(link)}</ul>
+        </div>
+      )}
     </nav>
   );
 };

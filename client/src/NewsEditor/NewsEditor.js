@@ -12,7 +12,27 @@ import { saveImage } from '../utils/saveImage';
 import useImage from 'use-image';
 import '../fonts.css';
 import './News.css';
+import { useProject } from '../hooks/useProject';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
+import { fitNewsText } from '../utils/fitNewsText';
+import { notify } from '../utils/notify';
 
+
+const escapeHtml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Un link o un JSON scritto a mano può contenere solo `text`, con le righe
+// separate da \n e le evidenziazioni tra *asterischi*: il canvas però disegna
+// `richText` e l'editor mostra `html`, quindi li ricaviamo qui.
+export function textToRichText(data) {
+  if (typeof data.text !== 'string' || !data.text) return data;
+  const lines = data.text.replace(/\r\n?/g, '\n').split('\n');
+  const next = { ...data };
+  if (!Array.isArray(next.richText) || !next.richText.length) {
+    next.richText = lines.map(line => [{ text: line, color: null }]);
+  }
+  if (!next.html) next.html = lines.map(escapeHtml).join('<br>');
+  return next;
+}
 
 function NewsEditor() {
   const stageRef = useRef(null);
@@ -51,7 +71,8 @@ function NewsEditor() {
     handleTextChange,
     enlargeTextSize, shrinkTextSize,
     highlightColor, setHighlightColor,
-    html
+    html, setHtml,
+    setText, setRichText
   } = useTextEditor();
 
   const [backgroundImage, setBackgroundImage] = useState('/sfondoNotizie/sfumatura.png');
@@ -61,6 +82,69 @@ function NewsEditor() {
   const [activeTab, setActiveTab] = useState('text');
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [externalLogoSearchConfig, setExternalLogoSearchConfig] = useState(null);
+
+  // Un link che porta il testo senza `textFontSize` chiede di adattarlo alla
+  // larghezza: lo facciamo appena lo stato del link è applicato.
+  const fitPendingRef = useRef(false);
+  const adaptIncoming = useCallback(data => {
+    if (typeof data.text === 'string' && data.text.trim() && !('textFontSize' in data)) fitPendingRef.current = true;
+    return textToRichText(data);
+  }, []);
+
+  // Bozza automatica, annulla/ripeti e progetti.
+  useProject('news', {
+    backgroundImages: [backgroundImages, setBackgroundImages],
+    logos: [logos, setLogos],
+    backgroundImage: [backgroundImage, setBackgroundImage],
+    title: [title, setTitle],
+    text: [text, setText],
+    html: [html, setHtml],
+    richText: [richText, setRichText],
+    titleColor: [titleColor, setTitleColor],
+    textColor: [textColor, setTextColor],
+    titleFont: [titleFont, setTitleFont],
+    textFont: [textFont, setTextFont],
+    titleFontSize: [titleFontSize, setTitleFontSize],
+    textFontSize: [textFontSize, setTextFontSize],
+    titlePosition: [titlePosition, setTitlePosition],
+    textPosition: [textPosition, setTextPosition],
+    sourceText: [sourceText, setSourceText],
+    sourceFont: [sourceFont, setSourceFont],
+    sourceColor: [sourceColor, setSourceColor],
+    sourceFontSize: [sourceFontSize, setSourceFontSize],
+    sourcePosition: [sourcePosition, setSourcePosition],
+    textAboveImages: [textAboveImages, setTextAboveImages],
+    highlightColor: [highlightColor, setHighlightColor]
+  }, { sanitize: { html: sanitizeHtml }, adapt: adaptIncoming });
+
+  // Testo principale grande quanto basta a riempire la larghezza (margine
+  // uguale ai lati) e appoggiato in basso con l'ultima riga visibile.
+  const fitTextToWidth = useCallback(async () => {
+    const font = textFont;
+    try { await document.fonts.load(`100px "${font}"`); } catch { /* misura con il font disponibile */ }
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return;
+    const measure = (value, size) => {
+      context.font = `${size}px "${font}"`;
+      return context.measureText(value).width;
+    };
+    const withSource = backgroundImage.includes('interviste') && Boolean(sourceText);
+    const fit = fitNewsText({ text, font, measure, sourceFontSize: withSource ? sourceFontSize : 0 });
+    if (!fit) {
+      notify('Scrivi prima il testo principale.', 'error');
+      return;
+    }
+    setTextFontSize(fit.fontSize);
+    setTextPosition(fit.position);
+    if (withSource) setSourcePosition(fit.sourcePosition);
+    if (!fit.fillsWidth) notify('Il testo ha troppe righe per riempire la larghezza: riscrivilo su meno righe più lunghe.');
+  }, [text, textFont, backgroundImage, sourceText, sourceFontSize, setTextFontSize, setTextPosition, setSourcePosition]);
+
+  useEffect(() => {
+    if (!fitPendingRef.current || !text) return;
+    fitPendingRef.current = false;
+    fitTextToWidth();
+  }, [text, fitTextToWidth]);
 
   // Passi unificati per controlli UI
   const MOVE_STEP = 2;    // px
@@ -143,10 +227,7 @@ function NewsEditor() {
     const idx = backgroundImages.findIndex(i => i.id === selectedBackground);
     if (idx < 0) return;
     const item = backgroundImages[idx];
-    // Revoca il blob URL filtrato
-    if (item.src && item.src.startsWith('blob:')) {
-      try { URL.revokeObjectURL(item.src); } catch (_) { }
-    }
+    // L'URL filtrato resta valido: «annulla» può tornare a mostrarlo.
     // Invalida la cache per questa immagine così il prossimo filtro ricalcola
     if (item.originalSrc) {
       filteredCacheRef.current.delete(item.originalSrc);
@@ -345,12 +426,12 @@ function NewsEditor() {
   return (
     <div className="news-editor-container">
       {showDownloadModal && (
-        <div className="download-modal-overlay">
-          <div className="download-modal-content">
-            <p>Attenzione: l'area del canvas è vuota o presenta parti vuote (senza logo e senza immagine di sfondo). Vuoi procedere comunque con il download?</p>
+        <div className="download-modal-overlay" onKeyDown={event => { if (event.key === 'Escape') setShowDownloadModal(false); }}>
+          <div className="download-modal-content" role="alertdialog" aria-modal="true" aria-labelledby="news-download-warning">
+            <p id="news-download-warning">Attenzione: l'area del canvas è vuota o presenta parti vuote (senza logo e senza immagine di sfondo). Vuoi procedere comunque con il download?</p>
             <div className="download-modal-actions">
-              <button className="modal-btn-cancel" onClick={() => setShowDownloadModal(false)}>Annulla</button>
-              <button className="modal-btn-confirm" onClick={executeDownload}>Download</button>
+              <button className="modal-btn-cancel ce-btn" onClick={() => setShowDownloadModal(false)} autoFocus>Annulla</button>
+              <button className="modal-btn-confirm ce-btn ce-btn--primary" onClick={executeDownload}>Download</button>
             </div>
           </div>
         </div>
@@ -396,22 +477,28 @@ function NewsEditor() {
           isInterviewStyle={backgroundImage.includes('interviste')}
         />
 
-        <div className="news-tab-header">
+        <div className="ce-tabs news-tabs" role="tablist" aria-label="Sezioni della news">
           <button
-            className={`news-tab-button ${activeTab === 'text' ? 'active' : ''}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'text'}
+            className={`ce-tab ${activeTab === 'text' ? 'active' : ''}`}
             onClick={() => setActiveTab('text')}
           >
             Testi
           </button>
           <button
-            className={`news-tab-button ${activeTab === 'images' ? 'active' : ''}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'images'}
+            className={`ce-tab ${activeTab === 'images' ? 'active' : ''}`}
             onClick={() => setActiveTab('images')}
           >
             Immagini & Sfondi
           </button>
         </div>
 
-        <div className="controls-container">
+        <div className="controls-container ce-panel">
           {activeTab === 'text' && (
             <NewsCreator
               title={title}
@@ -449,6 +536,7 @@ function NewsEditor() {
               setTitlePosition={setTitlePosition}
               setTextPosition={setTextPosition}
               setSourcePosition={setSourcePosition}
+              onFitText={fitTextToWidth}
               isInterviewStyle={backgroundImage.includes('interviste')}
               isTransferStyle={backgroundImage.includes('Trasferimento')}
               logos={logos}

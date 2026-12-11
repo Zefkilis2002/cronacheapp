@@ -7,9 +7,40 @@ import Toolbar from '../components/FullTimeComp/ToolBar/ToolBar';
 import Canva from '../components/FullTimeComp/Canva/Canva';
 import FlashscoreImport from '../components/FullTimeComp/FlashscoreImport/FlashscoreImport';
 import './FullTimeEditor.css';
+import { useProject } from '../hooks/useProject';
 
 const FullTimeEditor = () => {
   const state = useFullTimeState();
+
+  // Bozza automatica, annulla/ripeti e progetti.
+  useProject('fulltime', {
+    selectedTabellino: [state.selectedTabellino, state.setSelectedTabellino],
+    userImage: [state.userImage, state.setUserImage],
+    instagramImage: [state.instagramImage, state.setInstagramImage],
+    instagramLink: [state.instagramLink, state.setInstagramLink],
+    score1: [state.score1, state.setScore1],
+    score2: [state.score2, state.setScore2],
+    isPenaltyMatch: [state.isPenaltyMatch, state.setIsPenaltyMatch],
+    penaltiesScore1: [state.penaltiesScore1, state.setPenaltiesScore1],
+    penaltiesScore2: [state.penaltiesScore2, state.setPenaltiesScore2],
+    scorersTeam1: [state.scorersTeam1, state.setScorersTeam1],
+    scorersTeam2: [state.scorersTeam2, state.setScorersTeam2],
+    selectedLogo1: [state.selectedLogo1, state.setSelectedLogo1],
+    selectedLogo2: [state.selectedLogo2, state.setSelectedLogo2],
+    uploadedLogo1: [state.uploadedLogo1, state.setUploadedLogo1],
+    uploadedLogo2: [state.uploadedLogo2, state.setUploadedLogo2],
+    logo1Position: [state.logo1Position, state.setLogo1Position],
+    logo2Position: [state.logo2Position, state.setLogo2Position],
+    logo1Scale: [state.logo1Scale, state.setLogo1Scale],
+    logo2Scale: [state.logo2Scale, state.setLogo2Scale],
+    competitionLogo: [state.competitionLogo, state.setCompetitionLogo],
+    competitionLogoPosition: [state.competitionLogoPosition, state.setCompetitionLogoPosition],
+    competitionLogoScale: [state.competitionLogoScale, state.setCompetitionLogoScale],
+    score1Y: [state.score1Y, state.setScore1Y],
+    score2Y: [state.score2Y, state.setScore2Y],
+    imagePosition: [state.imagePosition, state.setImagePosition],
+    imageScale: [state.imageScale, state.setImageScale]
+  });
 
   const stageRef = useRef(null);
   const borderRef = useRef(null);
@@ -53,31 +84,24 @@ const FullTimeEditor = () => {
         penaltiesScore2={state.penaltiesScore2}
       />
 
-      <div className="tab-header">
-        <button
-          className={`tab-button ${state.activeTab === 'general' ? 'active' : ''}`}
-          onClick={() => state.setActiveTab('general')}
-        >
-          Generale
-        </button>
-        <button
-          className={`tab-button ${state.activeTab === 'flashscore' ? 'active' : ''}`}
-          onClick={() => state.setActiveTab('flashscore')}
-        >
-          ⚡ Flashscore
-        </button>
-        <button
-          className={`tab-button ${state.activeTab === 'team1' ? 'active' : ''}`}
-          onClick={() => state.setActiveTab('team1')}
-        >
-          Squadra 1
-        </button>
-        <button
-          className={`tab-button ${state.activeTab === 'team2' ? 'active' : ''}`}
-          onClick={() => state.setActiveTab('team2')}
-        >
-          Squadra 2
-        </button>
+      <div className="ce-tabs" role="tablist" aria-label="Sezioni del tabellino">
+        {[
+          ['general', 'Generale'],
+          ['flashscore', 'Flashscore'],
+          ['team1', 'Squadra 1'],
+          ['team2', 'Squadra 2'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={state.activeTab === id}
+            className={`ce-tab ${state.activeTab === id ? 'active' : ''}`}
+            onClick={() => state.setActiveTab(id)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       <div className="tab-content">
