@@ -19,6 +19,10 @@ export function photoUrls(states) {
       add(item?.originalSrc);
       add(item?.hdSrc);
     }
+    // Le foto nei cerchi (News) arrivano da file caricati come le foto di sfondo.
+    for (const item of state?.logos || []) {
+      if (item?.circle) add(item.src);
+    }
   }
   return urls;
 }
@@ -215,7 +219,7 @@ export function useProject(editor, fields, { sanitize = {}, adapt } = {}) {
     }
     retained.forEach(url => urlsRef.current.add(url));
     previousPhotos.current = retained;
-  }, [values.backgroundImages, values.userImage, steps]);
+  }, [values.backgroundImages, values.userImage, values.logos, steps]);
 
   // Chiusura scheda o cambio sezione: salva subito le modifiche in sospeso.
   useEffect(() => {
