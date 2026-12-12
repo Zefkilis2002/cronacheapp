@@ -93,4 +93,15 @@ test('dimensione scelta troppo grande per una parola: la parola sta da sola e lo
   expect(layout.fillsWidth).toBe(false);
   expect(layout.lines.map(lineText)).toContain('Supercalifragilistichespiralidoso');
   expect(layout.lines.length).toBeLessThan(5);
+  // Le altre righe restano dentro i margini.
+  layout.lines
+    .filter(line => lineText(line) !== 'Supercalifragilistichespiralidoso')
+    .forEach(line => expect(lineWidth(line, 120)).toBeLessThanOrEqual(AVAILABLE));
+});
+
+test('parola troppo larga in mezzo a un testo lungo: solo lei esce dai margini', () => {
+  const text = 'La Grecia batte la Spagna Supercalifragilistichespiralidoso e vola agli ottavi del Mondiale dopo una partita storica';
+  const layout = layoutNewsText({ text, font: 'Allotrope-Bold', measure, fontSize: 120 });
+  const over = layout.lines.filter(line => lineWidth(line, 120) > AVAILABLE);
+  expect(over.map(lineText)).toEqual(['Supercalifragilistichespiralidoso']);
 });

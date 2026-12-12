@@ -63,7 +63,7 @@ const spanOf = (widths, space) => {
 };
 
 // A capo su `count` righe il più possibile uguali (somma dei quadrati minima)
-// senza superare `limit`. Il ciclo interno si ferma appena la riga supera il
+// senza superare `limit`; solo una parola da sola può superarlo (non si spezza). Il ciclo interno si ferma appena la riga supera il
 // limite, quindi il costo cresce con le parole per riga, non con il totale.
 // @returns {Array<[number, number]>|null} null se non ci stanno
 function evenBreaks(widths, space, count, limit) {
@@ -77,7 +77,7 @@ function evenBreaks(widths, space, count, limit) {
     for (let i = k; i <= n; i += 1) {
       for (let j = i - 1; j >= k - 1; j -= 1) {
         const width = span(j, i);
-        if (width > max) break;
+        if (width > max && i - j > 1) break;
         const value = cost[k - 1][j] + width * width;
         if (value < cost[k][i]) { cost[k][i] = value; from[k][i] = j; }
       }
@@ -194,11 +194,11 @@ export function layoutNewsText({ richText, text, font, measure, top = null, boxe
     // lunghissimi (niente ricerca su tutti i numeri di righe).
     fontSize = Math.max(NEWS_LAYOUT.MIN_FONT_SIZE, Math.round(fixedSize));
     const cap = (available * REFERENCE_SIZE) / fontSize - padding;
-    const widest = Math.max(...widths);
-    fillsWidth = widest <= cap + 1e-6;
-    const limit = Math.max(cap, widest);
-    count = greedyLineCount(widths, space, limit);
-    breaks = evenBreaks(widths, space, count, limit);
+    // Una parola più larga della riga sta da sola; le altre righe restano
+    // comunque dentro i margini.
+    fillsWidth = Math.max(...widths) <= cap + 1e-6;
+    count = greedyLineCount(widths, space, cap);
+    breaks = evenBreaks(widths, space, count, cap);
   } else {
     // Per ogni numero di righe: righe bilanciate e dimensione più grande che
     // sta in larghezza e in altezza. Vince la più grande che riempie tutta la
