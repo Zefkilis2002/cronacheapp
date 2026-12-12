@@ -8,6 +8,21 @@ const SAVE_DELAY = 700;
 const HISTORY_DELAY = 400;
 const HISTORY_LIMIT = 60;
 
+// Gli URL delle foto restano validi finché sono raggiungibili, anche con Ripeti.
+export function photoUrls(states) {
+  const urls = new Set();
+  const add = url => { if (typeof url === 'string' && url.startsWith('blob:')) urls.add(url); };
+  for (const state of states) {
+    add(state?.userImage);
+    for (const item of state?.backgroundImages || []) {
+      add(item?.src);
+      add(item?.originalSrc);
+      add(item?.hdSrc);
+    }
+  }
+  return urls;
+}
+
 const same = (a, b) => Object.keys(a).every(key => a[key] === b[key]);
 
 /**
@@ -32,6 +47,7 @@ export function useProject(editor, fields, { sanitize = {}, adapt } = {}) {
 
   const cacheRef = useRef(new Map());
   const urlsRef = useRef(new Set());
+  const previousPhotos = useRef(new Set());
   const readyRef = useRef(false);
   const mountedRef = useRef(false);
   const dirtyRef = useRef(false);
@@ -56,12 +72,19 @@ export function useProject(editor, fields, { sanitize = {}, adapt } = {}) {
 
   const hydrate = useCallback(packed => {
     const safe = validateData(defaultsRef.current, packed);
+    if (('userImage' in safe || 'instagramImage' in safe) && 'backgroundImages' in defaultsRef.current) {
+      if (!('backgroundImages' in safe)) safe.backgroundImages = [];
+      if (editor === 'fulltime') {
+        if (!('instagramImage' in safe)) safe.instagramImage = null;
+        if (!('userImage' in safe)) safe.userImage = null;
+      }
+    }
     const urls = new Map();
     const data = unpackSnapshot(safe, cacheRef.current, urls);
     urls.forEach(url => urlsRef.current.add(url));
     Object.entries(sanitizeRef.current).forEach(([key, fn]) => { if (key in data) data[key] = fn(data[key]); });
     return adaptRef.current ? adaptRef.current(data) : data;
-  }, []);
+  }, [editor]);
 
   // I salvataggi vanno in fila: se due partissero insieme (timer, chiusura
   // scheda, smontaggio) mentre si leggono le foto, il più vecchio potrebbe
@@ -179,6 +202,20 @@ export function useProject(editor, fields, { sanitize = {}, adapt } = {}) {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(saveDraft, SAVE_DELAY);
   });
+
+  useEffect(() => {
+    const { past, present, future } = history.current;
+    const retained = photoUrls([valuesRef.current, present, ...past, ...future]);
+    for (const url of previousPhotos.current) {
+      if (!retained.has(url)) {
+        URL.revokeObjectURL(url);
+        cacheRef.current.delete(url);
+        urlsRef.current.delete(url);
+      }
+    }
+    retained.forEach(url => urlsRef.current.add(url));
+    previousPhotos.current = retained;
+  }, [values.backgroundImages, values.userImage, steps]);
 
   // Chiusura scheda o cambio sezione: salva subito le modifiche in sospeso.
   useEffect(() => {

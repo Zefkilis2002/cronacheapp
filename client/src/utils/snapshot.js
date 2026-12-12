@@ -10,13 +10,15 @@ const isBlob = value => typeof Blob !== 'undefined' && value instanceof Blob;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** `cache` (Map url -> Blob) conserva i file anche dopo la revoca dell'URL. */
-export async function packSnapshot(value, cache = new Map()) {
+export async function packSnapshot(value, cache = new Map(), pending = new Map()) {
   if (typeof value === 'string') {
     if (!value.startsWith('blob:')) return value;
     if (!cache.has(value)) {
       try {
-        const response = await fetch(value);
-        cache.set(value, await response.blob());
+        // src, originalSrc e hdSrc possono condividere lo stesso URL. Anche
+        // durante la prima lettura parallela devono produrre lo stesso Blob.
+        if (!pending.has(value)) pending.set(value, fetch(value).then(response => response.blob()));
+        cache.set(value, await pending.get(value));
       } catch {
         return null;
       }
@@ -24,11 +26,11 @@ export async function packSnapshot(value, cache = new Map()) {
     return { __blob: cache.get(value) };
   }
   if (typeof value === 'function') return undefined;
-  if (Array.isArray(value)) return Promise.all(value.map(item => packSnapshot(item, cache)));
+  if (Array.isArray(value)) return Promise.all(value.map(item => packSnapshot(item, cache, pending)));
   if (isPlainObject(value)) {
     const entries = await Promise.all(Object.entries(value)
       .filter(([, item]) => typeof item !== 'function')
-      .map(async ([key, item]) => [key, await packSnapshot(item, cache)]));
+      .map(async ([key, item]) => [key, await packSnapshot(item, cache, pending)]));
     return Object.fromEntries(entries);
   }
   return value;

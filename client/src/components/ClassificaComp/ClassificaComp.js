@@ -1,3 +1,4 @@
+import { usePhotoLayers } from '../../filters/PhotoLayers';
 import { exportStage } from '../../utils/exportStage';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import CanvaClassifica from './CanvaClassifica';
@@ -49,8 +50,7 @@ const ClassificaComp = () => {
   const [userImage, setUserImage] = useState(null);
   const [imagePosition, setImagePosition] = useState({ x: 0, y: 0 });
   const [imageScale, setImageScale] = useState({ scaleX: 1, scaleY: 1 });
-  const [filterApplied, setFilterApplied] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const photo = usePhotoLayers(userImage, setUserImage, imagePosition, imageScale);
   const [activeTab, setActiveTab] = useState('vision');
 
   // Tutte le tabelle del bundle: { regular, scudetto, europa, retrocessione, coppa }.
@@ -76,6 +76,7 @@ const ClassificaComp = () => {
     variantId: [variantId, restoreVariant],
     rows: [rows, setRows],
     userImage: [userImage, setUserImage],
+    backgroundImages: photo.field,
     imagePosition: [imagePosition, setImagePosition],
     imageScale: [imageScale, setImageScale]
   });
@@ -83,7 +84,6 @@ const ClassificaComp = () => {
   const stageRef = useRef(null);
   const variant = VARIANTS[variantId];
 
-  const handleSetUserImage = (img) => setUserImage(img);
   const handleIncreaseImageSize = () =>
     setImageScale(prev => ({ scaleX: prev.scaleX + 0.1, scaleY: prev.scaleY + 0.1 }));
   const handleDecreaseImageSize = () =>
@@ -229,6 +229,7 @@ const ClassificaComp = () => {
         stageRef={stageRef}
         variant={variant}
         rows={rows}
+        photo={photo.canvas}
         userImage={userImage}
         imagePosition={imagePosition}
         setImagePosition={setImagePosition}
@@ -278,12 +279,7 @@ const ClassificaComp = () => {
               </div>
 
               <ImageControl
-                userImage={userImage}
-                setUserImage={handleSetUserImage}
-                filterApplied={filterApplied}
-                setFilterApplied={setFilterApplied}
-                isLoading={isLoading}
-                setIsLoading={setIsLoading}
+                photo={photo.controls}
                 handleDownload={handleDownload}
               />
             </div>

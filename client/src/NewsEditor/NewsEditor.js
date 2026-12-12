@@ -6,8 +6,6 @@ import NewsCreator from '../components/NewsCreatorComp/NewsCreator/NewsCreator';
 import ImagesSelector from '../components/NewsCreatorComp/ImagesSelector/ImagesSelector';
 import CanvasNews from '../components/NewsCreatorComp/CanvasNews/CanvasNews';
 import ToolbarNews from '../components/NewsCreatorComp/ToolbarNews/ToolbarNews';
-import { applyAcrSportFilterToSrc, applyUpscaleFilterToSrc } from '../filters/acrSport';
-import { separateSubjectFromSrc, warmupSegmenter } from '../filters/subjectSeparation';
 import { saveImage } from '../utils/saveImage';
 import useImage from 'use-image';
 import '../fonts.css';
@@ -80,7 +78,6 @@ function NewsEditor() {
   const [backgroundImage, setBackgroundImage] = useState('/sfondoNotizie/sfumatura.png');
   const [background] = useImage(backgroundImage, 'anonymous');
   const [showSelection, setShowSelection] = useState(true);
-  const [busyFilter, setBusyFilter] = useState(false);
   const [activeTab, setActiveTab] = useState('text');
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [externalLogoSearchConfig, setExternalLogoSearchConfig] = useState(null);
@@ -219,14 +216,6 @@ function NewsEditor() {
   const FONT_STEP = 2;    // px
 
 
-  // Precarica il modello di segmentazione quando si apre la scheda immagini,
-  // così la funzione "Soggetto / Sfondo" è già pronta al primo clic.
-  useEffect(() => {
-    if (activeTab === 'images') {
-      warmupSegmenter();
-    }
-  }, [activeTab]);
-
   const handleBackgroundChange = useCallback((e) => {
     setBackgroundImage(e.target.value);
   }, []);
@@ -237,129 +226,6 @@ function NewsEditor() {
 
 
 
-
-  // Cache per risultati filtrati per ogni immagine (evita ricalcoli)
-  const filteredCacheRef = useRef(new Map());
-
-  const applyAcrSportToSelectedBackground = useCallback(async () => {
-    if (!selectedBackground) return;
-    const idx = backgroundImages.findIndex(i => i.id === selectedBackground);
-    if (idx < 0) return;
-    const item = backgroundImages[idx];
-    const cacheKey = item.src; // se cambi file cambia key
-    try {
-      setBusyFilter(true);
-      // usa cache se presente
-      let cached = filteredCacheRef.current.get(cacheKey);
-      if (!cached) {
-        cached = await applyAcrSportFilterToSrc(item.src);
-        filteredCacheRef.current.set(cacheKey, cached);
-      }
-      const updated = [...backgroundImages];
-      updated[idx] = { ...item, originalSrc: item.originalSrc || item.src, src: cached.url, _revoke: cached._revoke, _acr: 'sport' };
-      setBackgroundImages(updated);
-    } finally {
-      setBusyFilter(false);
-    }
-  }, [selectedBackground, backgroundImages, setBackgroundImages]);
-
-  const applyUpscaleToSelectedBackground = useCallback(async () => {
-    if (!selectedBackground) return;
-    const idx = backgroundImages.findIndex(i => i.id === selectedBackground);
-    if (idx < 0) return;
-    const item = backgroundImages[idx];
-
-    try {
-      setBusyFilter(true);
-      const cached = await applyUpscaleFilterToSrc(item.originalSrc || item.src);
-
-      const updated = [...backgroundImages];
-      updated[idx] = {
-        ...item,
-        originalSrc: item.originalSrc || item.src,
-        src: cached.url,
-        _revoke: cached._revoke,
-        _acr: 'hd'
-      };
-      setBackgroundImages(updated);
-    } catch (err) {
-      console.error('Errore upscale:', err);
-      alert('Errore durante il miglioramento HD.');
-    } finally {
-      setBusyFilter(false);
-    }
-  }, [selectedBackground, backgroundImages, setBackgroundImages]);
-
-  const removeFilterFromSelectedBackground = useCallback(() => {
-    if (!selectedBackground) return;
-    const idx = backgroundImages.findIndex(i => i.id === selectedBackground);
-    if (idx < 0) return;
-    const item = backgroundImages[idx];
-    // L'URL filtrato resta valido: «annulla» può tornare a mostrarlo.
-    // Invalida la cache per questa immagine così il prossimo filtro ricalcola
-    if (item.originalSrc) {
-      filteredCacheRef.current.delete(item.originalSrc);
-    }
-    const updated = [...backgroundImages];
-    updated[idx] = {
-      ...item,
-      src: item.originalSrc || item.src,
-      _revoke: undefined,
-      _acr: undefined
-    };
-    setBackgroundImages(updated);
-  }, [selectedBackground, backgroundImages, setBackgroundImages]);
-
-  // Separa il soggetto principale dallo sfondo creando due livelli distinti:
-  // il soggetto (in alto) e lo sfondo ricostruito (in basso), con le stesse
-  // trasformazioni dell'immagine originale così da restare perfettamente allineati.
-  const separateSubjectBackground = useCallback(async () => {
-    if (!selectedBackground) return;
-    const idx = backgroundImages.findIndex(i => i.id === selectedBackground);
-    if (idx < 0) return;
-    const item = backgroundImages[idx];
-    try {
-      setBusyFilter(true);
-      const { subject, background } = await separateSubjectFromSrc(item.originalSrc || item.src);
-
-      const now = Date.now();
-      const common = {
-        position: { ...item.position },
-        scale: { ...item.scale },
-        rotation: item.rotation || 0,
-        blurRadius: 0
-      };
-      const subjectEntry = {
-        ...common,
-        id: `bg-subj-${now}`,
-        src: subject.url,
-        originalSrc: subject.url,
-        _revoke: subject._revoke,
-        _layer: 'subject'
-      };
-      const backgroundEntry = {
-        ...common,
-        id: `bg-bgnd-${now}`,
-        src: background.url,
-        originalSrc: background.url,
-        blurRadius: item.blurRadius || 0,
-        _revoke: background._revoke,
-        _layer: 'background'
-      };
-
-      // Sostituisce l'immagine originale con [soggetto, sfondo].
-      // Indice più basso = livello più in alto -> il soggetto sta sopra lo sfondo.
-      const updated = [...backgroundImages];
-      updated.splice(idx, 1, subjectEntry, backgroundEntry);
-      setBackgroundImages(updated);
-      setSelectedBackground(subjectEntry.id);
-    } catch (err) {
-      console.error('Errore separazione soggetto/sfondo:', err);
-      alert('Impossibile separare il soggetto dallo sfondo per questa immagine.');
-    } finally {
-      setBusyFilter(false);
-    }
-  }, [selectedBackground, backgroundImages, setBackgroundImages, setSelectedBackground]);
 
   /*
   // Keyboard shortcuts: arrows to move selected, +/- to resize, Delete to remove
@@ -637,11 +503,6 @@ function NewsEditor() {
               selectedLogo={selectedLogo}
               setSelectedBackground={setSelectedBackground}
               setSelectedLogo={setSelectedLogo}
-              onApplyAcrSport={applyAcrSportToSelectedBackground}
-              onApplyUpscale={applyUpscaleToSelectedBackground}
-              onRemoveAcrSport={removeFilterFromSelectedBackground}
-              onSeparateSubject={separateSubjectBackground}
-              busyFilter={busyFilter}
               copiedTransform={copiedTransform}
               copyItemTransform={copyItemTransform}
               pasteItemTransform={pasteItemTransform}

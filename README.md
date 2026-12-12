@@ -34,7 +34,7 @@ npm test
 npm run build
 ```
 
-`prebuild` e `prestart` copiano il runtime MediaPipe installato in `client/public/vendor/mediapipe/`. Non modificare o committare questa cartella generata.
+I [filtri fotografici](docs/filtri-foto.md) elaborano le foto nel browser. Al primo uso delle funzioni IA servono HTTPS o localhost e l’accesso a jsDelivr e Hugging Face.
 
 ## Dashboard, progetti ed esportazione
 

@@ -1,14 +1,13 @@
 import { exportStage } from '../../../utils/exportStage';
 // TabellinoControls.js - Versione migliorata per immagini complete
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import config from '../../../config';
-import { applyAcrSportFilterToSrc, applyUpscaleFilterToSrc } from '../../../filters/acrSport';
+import { LayerTools } from '../../../filters/PhotoLayers';
 import InstagramImport from '../../ui/InstagramImport';
 import { saveImage } from '../../../utils/saveImage';
 import LogoFetcher from '../LogoFetcher/LogoFetcher';
 import './TabellinoControls.css';
-import { retireObjectUrl } from '../../../utils/objectUrls';
 
 function TabellinoControls({
   stageRef,
@@ -17,7 +16,6 @@ function TabellinoControls({
   setSelectedTabellino,
   instagramLink,
   setInstagramLink,
-  setInstagramImage,
   score1,
   setScore1,
   score2,
@@ -28,7 +26,7 @@ function TabellinoControls({
   setPenaltiesScore1,
   penaltiesScore2,
   setPenaltiesScore2,
-  setUserImage,
+  photo,
   competitionLogo,
   setCompetitionLogo
 }) {
@@ -36,21 +34,7 @@ function TabellinoControls({
   const [showCompetitionFetcher, setShowCompetitionFetcher] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [imageQualityInfo, setImageQualityInfo] = useState(null);
-  // Stato filtro RAW
-  const [isFiltering, setIsFiltering] = useState(false);
-  const [filterApplied, setFilterApplied] = useState(false);
-  const originalUserImageRef = useRef(null);
-  const originalInstagramImageRef = useRef(null);
-  const filteredUrlRef = useRef(null);
-  const currentSourceRef = useRef(null); // 'instagram' | 'user'
-
-  // Immagine dell'utente: file caricato o screenshot incollato nel campo Instagram.
   const applyUserImage = (imageUrl) => {
-    originalUserImageRef.current = imageUrl;
-    currentSourceRef.current = 'user';
-    setFilterApplied(false);
-    if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); filteredUrlRef.current = null; }
-
     const img = new Image();
     img.onload = () => {
       setImageQualityInfo({
@@ -62,16 +46,13 @@ function TabellinoControls({
     };
     img.src = imageUrl;
 
-    setInstagramImage(null);
-    setUserImage(imageUrl);
+    photo.upload(imageUrl);
   };
 
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => applyUserImage(ev.target.result);
-    reader.readAsDataURL(file);
+    applyUserImage(URL.createObjectURL(file));
     e.target.value = '';
   };
 
@@ -104,157 +85,31 @@ function TabellinoControls({
     if (!imageUrl) return;
 
     try {
-      // Misura l'immagine passando dal proxy (il CDN Instagram blocca l'hotlink)
-      const imageInfo = await getImageInfo(toProxyUrl(imageUrl));
-      if (imageInfo.error) {
-        throw new Error('Immagine non accessibile');
-      }
-
-      // Memorizza l'originale e la sorgente
-      originalInstagramImageRef.current = imageUrl;
-      currentSourceRef.current = 'instagram';
-      setFilterApplied(false);
-      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); filteredUrlRef.current = null; }
+      const response = await fetch(toProxyUrl(imageUrl));
+      if (!response.ok) throw new Error('Foto non disponibile');
+      const blob = await response.blob();
+      const imageInfo = await createImageBitmap(blob);
+      const original = URL.createObjectURL(blob);
 
       setImageQualityInfo({
         width: imageInfo.width,
         height: imageInfo.height,
         source: 'instagram',
-        aspectRatio: imageInfo.aspectRatio,
+        aspectRatio: (imageInfo.width / imageInfo.height).toFixed(2),
         quality: 'original',
         isCarousel: typeof slide === 'object' && slide.totalSlides > 1,
         totalImages: typeof slide === 'object' ? slide.totalSlides : undefined,
         slide: typeof slide === 'object' ? slide.slide : undefined
       });
 
-      // Pulisci l'immagine utente precedente per evitare sovrapposizioni
-      setUserImage(null);
-      setInstagramImage(imageUrl);
+      imageInfo.close();
+      photo.upload(original);
       setErrorMessage('');
 
     } catch (error) {
       console.error("Errore nel caricamento dell'immagine:", error);
       setErrorMessage("Errore nel caricamento della slide selezionata. Prova con un'altra.");
     }
-  };
-
-
-  // Funzione per ottenere informazioni dettagliate sull'immagine
-  const getImageInfo = (imageUrl) => {
-    return new Promise((resolve) => {
-      const img = new Image();
-
-      img.onload = () => {
-        resolve({
-          width: img.width,
-          height: img.height,
-          aspectRatio: (img.width / img.height).toFixed(2),
-          resolution: img.width * img.height,
-          url: imageUrl,
-          error: false
-        });
-      };
-
-      img.onerror = () => {
-        resolve({
-          width: 0,
-          height: 0,
-          aspectRatio: 0,
-          resolution: 0,
-          url: imageUrl,
-          error: true
-        });
-      };
-
-      img.src = imageUrl;
-    });
-  };
-
-
-  // Applica filtro RAW allo sfondo attivo (instagram > upload)
-  const applyRawFilter = async () => {
-    const srcType = currentSourceRef.current;
-    let srcUrl = null;
-    if (srcType === 'instagram' && originalInstagramImageRef.current) {
-      // usa lo stesso proxy del Canvas per garantire CORS
-      srcUrl = `${config.API_BASE_URL}/proxy-image?url=${encodeURIComponent(originalInstagramImageRef.current)}`;
-    } else if (srcType === 'user' && originalUserImageRef.current) {
-      srcUrl = originalUserImageRef.current;
-    } else {
-      alert('Nessuna immagine da filtrare.');
-      return;
-    }
-    setIsFiltering(true);
-    try {
-      const { url } = await applyAcrSportFilterToSrc(srcUrl);
-      // il blob precedente resta disponibile per «annulla»
-      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); }
-      filteredUrlRef.current = url;
-      // Per Instagram sposta il risultato su userImage e svuota instagramImage (il Canvas usa il proxy su instagramImage)
-      if (srcType === 'instagram') {
-        setInstagramImage(null);
-        setUserImage(url);
-      } else {
-        setUserImage(url);
-      }
-      setFilterApplied(true);
-    } catch (err) {
-      console.error('Errore filtro RAW:', err);
-      alert('Errore durante l’applicazione del filtro RAW: ' + (err.message || err));
-    } finally {
-      setIsFiltering(false);
-    }
-  };
-
-  // Applica filtro HD Upscale
-  const applyUpscale = async () => {
-    const srcType = currentSourceRef.current;
-    let srcUrl = null;
-    if (srcType === 'instagram' && originalInstagramImageRef.current) {
-      srcUrl = `${config.API_BASE_URL}/proxy-image?url=${encodeURIComponent(originalInstagramImageRef.current)}`;
-    } else if (srcType === 'user' && originalUserImageRef.current) {
-      srcUrl = originalUserImageRef.current;
-    } else {
-      alert('Nessuna immagine da migliorare.');
-      return;
-    }
-    setIsFiltering(true);
-    try {
-      const { url } = await applyUpscaleFilterToSrc(srcUrl);
-      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); }
-      filteredUrlRef.current = url;
-
-      if (srcType === 'instagram') {
-        setInstagramImage(null);
-        setUserImage(url);
-      } else {
-        setUserImage(url);
-      }
-      setFilterApplied(true);
-    } catch (err) {
-      console.error('Errore Upscale:', err);
-      alert('Errore durante il miglioramento HD.');
-    } finally {
-      setIsFiltering(false);
-    }
-  };
-
-  // Rimuovi filtro e ripristina la sorgente originale
-  const removeRawFilter = () => {
-    // Archivia il blob filtrato (revoca differita)
-    if (filteredUrlRef.current) {
-      retireObjectUrl(filteredUrlRef.current);
-      filteredUrlRef.current = null;
-    }
-    setFilterApplied(false);
-    const srcType = currentSourceRef.current;
-    if (srcType === 'instagram' && originalInstagramImageRef.current) {
-      setUserImage(null);
-      setInstagramImage(originalInstagramImageRef.current);
-    } else if (srcType === 'user' && originalUserImageRef.current) {
-      setUserImage(originalUserImageRef.current);
-    }
-    // Non azzerare currentSourceRef — mantieni il tracciamento della sorgente
   };
 
 
@@ -363,25 +218,7 @@ function TabellinoControls({
         />
 
 
-        {/* Nuovi pulsanti filtro */}
-        {/* Toggle Button Filtro */}
-        <button
-          className={filterApplied ? "customFileUpload" : "instagramButton"}
-          onClick={filterApplied ? removeRawFilter : applyRawFilter}
-          disabled={isFiltering || (!originalUserImageRef.current && !originalInstagramImageRef.current)}
-          title={filterApplied ? "Rimuovi il filtro e ripristina l'immagine originale" : "Applica il filtro Camera Raw allo sfondo corrente"}
-        >
-          {isFiltering ? '...' : (filterApplied ? '❌ Filtro' : 'Filtro')}
-        </button>
-
-        <button
-          className="instagramButton"
-          onClick={applyUpscale}
-          disabled={isFiltering || (!originalUserImageRef.current && !originalInstagramImageRef.current)}
-          title="Raddoppia la risoluzione e applica nitidezza"
-        >
-          {isFiltering ? '...' : 'Upscale'}
-        </button>
+        <LayerTools photo={photo} buttonClass="instagramButton" />
       </div>
 
       {/* Informazioni qualità immagine */}

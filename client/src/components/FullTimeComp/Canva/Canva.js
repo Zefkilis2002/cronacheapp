@@ -1,3 +1,4 @@
+import { LowerPhoto } from '../../../filters/PhotoLayers';
 import { exportStage } from '../../../utils/exportStage';
 import React, { memo } from 'react';
 import config from '../../../config';
@@ -13,6 +14,7 @@ const Canva = ({
   borderRef,
   selectedTabellino,
   userImage,
+  photo,
   instagramImage,
   imagePosition,
   setImagePosition,
@@ -43,7 +45,7 @@ const Canva = ({
   penaltiesScore2,
 }) => {
   const [background] = useImage(`/tabellini/${selectedTabellino}`);
-  const [uploadedImg] = useImage(userImage);
+  const [uploadedImg] = useImage(userImage, 'anonymous');
   const [logo1] = useImage(uploadedLogo1 || selectedLogo1 || undefined, 'anonymous');
   const [logo2] = useImage(uploadedLogo2 || selectedLogo2 || undefined, 'anonymous');
   const [compLogo] = useImage(competitionLogo || undefined, 'anonymous');
@@ -262,9 +264,11 @@ const Canva = ({
           scaleY={dimensions.scale}
         >
         <Layer clipX={0} clipY={0} clipWidth={FULLTIME_LAYOUT.STAGE.WIDTH} clipHeight={FULLTIME_LAYOUT.STAGE.HEIGHT}>
+          <LowerPhoto photo={photo} fit={image => getScaledDimensions(image, FULLTIME_LAYOUT.STAGE.WIDTH, FULLTIME_LAYOUT.STAGE.HEIGHT)} />
           {uploadedImg && (
             <KonvaImage
               image={uploadedImg}
+              listening={photo.index === 0}
               x={imagePosition?.x ?? centeredX}
               y={imagePosition?.y ?? centeredY}
               width={imageDimensions.width}
