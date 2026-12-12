@@ -3,6 +3,10 @@ import React, { useRef, useState, useEffect } from 'react';
 import './ImagesSelector.css';
 import LogoFetcher from '../../FullTimeComp/LogoFetcher/LogoFetcher';
 import InstagramImport from '../../ui/InstagramImport';
+import VideoControls from '../../../video/VideoControls';
+import VideoThumb from '../../../video/VideoThumb';
+import { ACCEPT as VIDEO_ACCEPT } from '../../../video/videoLimits';
+import { isVideo } from '../../../video/videoItem';
 
 function ImagesSelector({
   handleBackgroundUpload,
@@ -23,6 +27,7 @@ function ImagesSelector({
   pasteItemTransform,
   applyTransformToAll,
   isTransferStyle = false,
+  video = null,
   externalLogoSearchConfig = null,
   setExternalLogoSearchConfig = null
 }) {
@@ -178,6 +183,27 @@ function ImagesSelector({
             Scegli immagine
           </label>
 
+          {video && (
+            <>
+              <input
+                type="file"
+                accept={VIDEO_ACCEPT}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) video.addVideoFile(file);
+                }}
+                className="file-input"
+                id="background-video-upload"
+                style={{ display: 'none' }}
+                disabled={!!video.status}
+              />
+              <label htmlFor="background-video-upload" className="logo-selector" title="MP4, MOV o WebM, fino a 90 secondi. Puoi anche trascinarlo qui o incollarlo con Ctrl+V.">
+                Scegli video
+              </label>
+            </>
+          )}
+
           <button
             className="logo-selector"
             onClick={() => setShowBackgroundSearch(true)}
@@ -186,10 +212,13 @@ function ImagesSelector({
           </button>
         </div>
 
+        {video?.status && <p className="video-upload-status" role="status">{video.status}</p>}
+
         <div className="images-selector-instagram">
           <InstagramImport
             label="Da Instagram (post, reel o storia)"
             onImage={(image) => handleBackgroundFromSearch(image)}
+            onVideo={video ? (blob, name) => video.addVideoFile(blob, name) : null}
           />
         </div>
 
@@ -233,8 +262,24 @@ function ImagesSelector({
           );
         })()}
 
+        {video && (() => {
+          const selectedVideo = backgroundImages.find(image => image.id === selectedBackground && isVideo(image));
+          return selectedVideo ? (
+            <VideoControls
+              item={selectedVideo}
+              update={changes => video.updateVideo(selectedVideo.id, changes)}
+              playback={video.playback}
+              onReload={file => video.reload(selectedVideo, file)}
+              onExport={video.openExport}
+            />
+          ) : null;
+        })()}
+
         {(selectedBackground || backgroundImages.length > 0) && (() => {
           const activeBgId = selectedBackground || backgroundImages[0]?.id;
+          if (isVideo(backgroundImages.find(img => img.id === activeBgId))) {
+            return <small className="video-disabled-note">La sfocatura non è disponibile sui video.</small>;
+          }
           const currentBlur = backgroundImages.find(img => img.id === activeBgId)?.blurRadius || 0;
           return (
             <div className="blur-panel">
@@ -284,7 +329,9 @@ function ImagesSelector({
                 onDrop={handleDrop}
                 onClick={() => handleBackgroundSelect(image)}
               >
-                <img src={image.src} alt={image._layer === 'subject' ? 'Soggetto' : image._layer === 'background' ? 'Sfondo' : `Foto ${index + 1}`} />
+                {isVideo(image) ? <VideoThumb item={image} /> : (
+                  <img src={image.src} alt={image._layer === 'subject' ? 'Soggetto' : image._layer === 'background' ? 'Sfondo' : `Foto ${index + 1}`} />
+                )}
                 <button
                   className="remove-button"
                   onClick={(e) => {

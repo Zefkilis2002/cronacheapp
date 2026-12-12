@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { CATEGORIES, TOOLS, findTool, matchesQuery } from '../config/tools';
 import * as store from '../utils/projectStore';
 import { notify } from '../utils/notify';
+// Eliminando un progetto si liberano anche i video che nessun altro usa.
+import { collectGarbage } from '../video/videoRegistry';
 import MatchDay from './MatchDay';
 import Icon from '../components/ui/Icon';
 import './Dashboard.css';
@@ -64,7 +66,7 @@ const ProjectRow = ({ project }) => {
       </Link>
       <button type="button" className="ce-btn ce-btn--ghost" onClick={() => run(store.duplicateProject(project.id))}>Duplica</button>
       <button type="button" className="ce-btn ce-btn--ghost ce-btn--danger" onBlur={() => setConfirming(false)}
-        onClick={() => (confirming ? run(store.deleteProject(project.id)) : setConfirming(true))}>
+        onClick={() => (confirming ? run(store.deleteProject(project.id).then(() => collectGarbage())) : setConfirming(true))}>
         {confirming ? 'Conferma eliminazione' : 'Elimina'}
       </button>
     </li>

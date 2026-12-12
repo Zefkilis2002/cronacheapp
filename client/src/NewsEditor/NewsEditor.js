@@ -16,7 +16,13 @@ import { layoutNewsText } from '../utils/newsLayout';
 import { notify } from '../utils/notify';
 import { matchPostType, NEWS_TEXT_TOP, textRulesFor } from '../config/newsStyles';
 import { restyleNewsText, linesToContent } from '../utils/newsTextCase';
+import { useEditorVideos } from '../video/useEditorVideos';
+import { sanitizeVideoList } from '../video/videoItem';
+import VideoExportDialog from '../video/VideoExportDialog';
 
+
+// Dimensioni di design del canvas News (stabili: l'orologio dei video le legge una volta).
+const NEWS_STAGE = { width: 1440, height: 1800 };
 
 const escapeHtml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -43,7 +49,7 @@ function NewsEditor() {
     logos, setLogos,
     selectedBackground, setSelectedBackground,
     selectedLogo, setSelectedLogo,
-    handleBackgroundUpload, handleLogoUpload,
+    handleBackgroundUpload, handleLogoUpload, addBackgroundItem,
     removeBackgroundImage, removeLogo,
     reorderItems,
     updateItemPosition, moveElement, resizeElement,
@@ -122,7 +128,14 @@ function NewsEditor() {
     highlightColor: [highlightColor, setHighlightColor],
     autoLayout: [autoLayout, setAutoLayout],
     autoTextSize: [autoTextSize, setAutoTextSize]
-  }, { sanitize: { html: sanitizeHtml }, adapt: adaptIncoming });
+  }, { sanitize: { html: sanitizeHtml, backgroundImages: sanitizeVideoList }, adapt: adaptIncoming });
+
+  // Video come livelli: riproduzione, caricamento, copertina ed export MP4.
+  const video = useEditorVideos({
+    items: backgroundImages, setItems: setBackgroundImages, addItem: addBackgroundItem,
+    stage: NEWS_STAGE, stageRef, setShowSelection,
+  });
+  const { withPosterFrames } = video;
 
   // Misura del testo con il font vero: si ricalcola quando il font è caricato.
   const [measureText, setMeasureText] = useState(null);
@@ -301,7 +314,8 @@ function NewsEditor() {
 
     if (!stage) { setShowSelection(true); return; }
     try {
-      const uri = exportStage(stage, { width: 1440, height: 1800, pixelRatio: 3, quality: 0.92 });
+      // Con i video si esporta il fotogramma di copertina.
+      const uri = await withPosterFrames(() => exportStage(stage, { width: 1440, height: 1800, pixelRatio: 3, quality: 0.92 }));
       await saveImage(uri, 'final_image.jpg');
     } catch (error) {
       console.error('Export notizie non riuscito:', error);
@@ -309,7 +323,7 @@ function NewsEditor() {
     } finally {
       setShowSelection(true);
     }
-  }, []);
+  }, [withPosterFrames]);
 
   const downloadImage = useCallback(() => {
     let hasEmptySpace = false;
@@ -358,7 +372,9 @@ function NewsEditor() {
 
 
   return (
-    <div className="news-editor-container">
+    <div className="news-editor-container" {...video.dropProps}>
+      {video.dragging && <div className="video-drop-hint">Rilascia qui il video (MP4, MOV o WebM)</div>}
+      {video.exporting && <VideoExportDialog {...video.exportProps} fileName={`news_video_${Date.now()}`} />}
       {showDownloadModal && (
         <div className="download-modal-overlay" onKeyDown={event => { if (event.key === 'Escape') setShowDownloadModal(false); }}>
           <div className="download-modal-content" role="alertdialog" aria-modal="true" aria-labelledby="news-download-warning">
@@ -408,6 +424,7 @@ function NewsEditor() {
           richText={layout ? layout.lines : richText}
           highlightColor={highlightColor}
           downloadImage={downloadImage}
+          downloadVideo={video.videos.length ? video.openExport : null}
           isInterviewStyle={backgroundImage.includes('interviste')}
         />
 
@@ -508,6 +525,7 @@ function NewsEditor() {
               pasteItemTransform={pasteItemTransform}
               applyTransformToAll={applyTransformToAll}
               isTransferStyle={backgroundImage.includes('Trasferimento')}
+              video={video}
               externalLogoSearchConfig={externalLogoSearchConfig}
               setExternalLogoSearchConfig={setExternalLogoSearchConfig}
             />

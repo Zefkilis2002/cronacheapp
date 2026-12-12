@@ -9,6 +9,7 @@ const { createRateLimit } = require('./lib/rateLimit');
 const { validateRemoteUrl: validateRequestUrl, validateRedirect } = require('./lib/remoteUrl');
 const { getRecentMatches, getMatchDetails, getStandings, getStandingsBundle, prewarmBrowser, getMatchLineups, getMatchesAroundNow } = require('./execution/scrape_flashscore');
 const { getPostMedia } = require('./execution/instagram');
+const { createVideoProxy } = require('./lib/videoProxy');
 
 const app = express();
 
@@ -59,6 +60,7 @@ const TEN_MINUTES = 10 * 60 * 1000;
   ['/api/find-team-info', 30],
   ['/api/scrape', 60],
   ['/api/instagram-image', 60],
+  ['/proxy-video', 30],
 ].forEach(([path, limit]) => app.use(path, createRateLimit({ limit, windowMs: TEN_MINUTES })));
 
 app.get('/api/health-check', (req, res) => {
@@ -113,6 +115,9 @@ app.get('/api/instagram-image', async (req, res) => {
     res.status(status).json({ status: false, message: error.message, code: error.code || null });
   }
 });
+
+// Video di reel e post: streaming dal CDN di Instagram, senza buffer in RAM.
+app.get('/proxy-video', createVideoProxy());
 
 app.get('/proxy-image', async (req, res) => {
   try {

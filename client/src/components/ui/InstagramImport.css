@@ -81,3 +81,5 @@
 }
 
 .ig-import__open { display: inline-flex; align-items: center; gap: 6px; }
+.ig-import__video-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ig-import__video-choice img { width: 48px; height: 60px; object-fit: cover; border-radius: var(--ce-radius-xs); }

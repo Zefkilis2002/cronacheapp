@@ -200,6 +200,19 @@ function pickThumbnail(node, fallbackUrl) {
     return (small && (small.src || small.url)) || node.thumbnail_src || fallbackUrl;
 }
 
+/** URL del file video (il più grande disponibile), se il nodo è un video. */
+function pickVideo(node) {
+    const versions = Array.isArray(node.video_versions) ? node.video_versions.filter(v => v && v.url) : [];
+    if (versions.length) {
+        const best = versions.reduce((a, b) => ((b.width || 0) * (b.height || 0) > (a.width || 0) * (a.height || 0) ? b : a));
+        return { url: best.url, width: best.width || null, height: best.height || null };
+    }
+    if (typeof node.video_url === 'string' && node.video_url) {
+        return { url: node.video_url, width: node.dimensions?.width || null, height: node.dimensions?.height || null };
+    }
+    return null;
+}
+
 /**
  * Normalizza `shortcode_media` in una lista di slide.
  * @returns {{items: Array, isCarousel: boolean}}
@@ -213,6 +226,7 @@ function normalizeMedia(media) {
     const items = nodes.map((node, index) => {
         const best = pickBestResource(node);
         if (!best || !best.url) return null;
+        const video = pickVideo(node);
         return {
             index,
             slide: index + 1,
@@ -220,7 +234,12 @@ function normalizeMedia(media) {
             thumbnailUrl: pickThumbnail(node, best.url),
             width: best.width,
             height: best.height,
-            isVideo: Boolean(node.is_video),
+            isVideo: Boolean(node.is_video || video),
+            // Solo dalla pagina embed pubblica: niente API private né login.
+            videoUrl: video ? video.url : null,
+            videoWidth: video ? video.width : null,
+            videoHeight: video ? video.height : null,
+            videoDuration: Number.isFinite(node.video_duration) ? node.video_duration : null,
         };
     }).filter(Boolean);
 

@@ -9,6 +9,9 @@ const names = { mask: 'Soggetto / Sfondo', raw: 'Filtro RAW', hd: 'Migliora HD' 
 
 export default function PhotoTools({ item, replace, buttonClass, news = false, canSplit = true }) {
   const [action, setAction] = useState('');
+  // Sui video questi strumenti non sono ancora disponibili: restano visibili
+  // ma spenti, con il motivo nel suggerimento.
+  if (item?.type === 'video') return <VideoUnsupported buttonClass={buttonClass} news={news} />;
   const state = recipe(item);
   const reason = !item?.src ? 'Seleziona una foto' : !state.removable ? 'Nessun filtro da rimuovere' : '';
   const disabled = !item?.src || !!action;
@@ -28,6 +31,27 @@ export default function PhotoTools({ item, replace, buttonClass, news = false, c
     </> : <>{buttons}{split}</>}
     {reason && <small className="photo-hint">{reason}</small>}
     {action && createPortal(<PhotoDialog item={item} action={action} close={() => setAction('')} replace={replace} />, document.body)}
+  </>;
+}
+
+const VIDEO_REASONS = {
+  raw: 'Il filtro RAW per ora funziona solo sulle foto: sui video andrebbe applicato a ogni fotogramma.',
+  hd: 'Migliora HD per ora funziona solo sulle foto: sui video la super-risoluzione di ogni fotogramma è troppo lenta nel browser.',
+  mask: 'Soggetto / Sfondo per ora funziona solo sulle foto: sui video servirebbe ritagliare ogni fotogramma.',
+};
+
+function VideoUnsupported({ buttonClass, news }) {
+  const button = (key, label) => (
+    // Lo span tiene il suggerimento visibile anche col pulsante disattivato.
+    <span title={VIDEO_REASONS[key]}><button className={buttonClass} disabled aria-describedby="photo-video-note">{label}</button></span>
+  );
+  const buttons = <>{button('raw', 'Filtro RAW')}{button('hd', 'Migliora HD')}</>;
+  return <>
+    {news ? <>
+      <div className="logo-actions-row">{buttons}</div>
+      <div className="logo-actions-row">{button('mask', 'Soggetto / Sfondo')}</div>
+    </> : <>{buttons}{button('mask', 'Soggetto / Sfondo')}</>}
+    <small className="photo-hint" id="photo-video-note">RAW, HD e Soggetto / Sfondo non sono disponibili sui video.</small>
   </>;
 }
 
