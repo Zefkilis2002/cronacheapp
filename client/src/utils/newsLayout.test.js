@@ -77,3 +77,20 @@ test('dimensione scelta a mano: più grande = più righe, sempre dentro la largh
     expect(layout.position.y + block).toBe(1800 - NEWS_TEXT_MARGIN);
   });
 });
+
+test('dimensione scelta a mano con un testo lunghissimo: veloce e dentro la larghezza', () => {
+  const long = Array.from({ length: 600 }, (_, i) => `parola${i % 7}`).join(' ');
+  const started = Date.now();
+  const layout = layoutNewsText({ text: long, font: 'Allotrope-Bold', measure, fontSize: 60 });
+  expect(Date.now() - started).toBeLessThan(500);
+  expect(layout.fontSize).toBe(60);
+  expect(layout.lines.map(lineText).join(' ').split(' ')).toHaveLength(600);
+  layout.lines.forEach(line => expect(lineWidth(line, 60)).toBeLessThanOrEqual(AVAILABLE));
+});
+
+test('dimensione scelta troppo grande per una parola: la parola sta da sola e lo segnala', () => {
+  const layout = layoutNewsText({ text: 'La Grecia batte la Supercalifragilistichespiralidoso', font: 'Allotrope-Bold', measure, fontSize: 120 });
+  expect(layout.fillsWidth).toBe(false);
+  expect(layout.lines.map(lineText)).toContain('Supercalifragilistichespiralidoso');
+  expect(layout.lines.length).toBeLessThan(5);
+});

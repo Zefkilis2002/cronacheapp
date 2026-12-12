@@ -167,15 +167,18 @@ function NewsEditor() {
 
   // Un cambio manuale di dimensione o posizione spegne l'automatico e tiene
   // gli a capo che aveva scelto, così il testo non cambia sotto gli occhi.
+  // Con il testo vuoto non c'è niente da fissare: si spegne e basta.
   const freezeLayout = useCallback(() => {
-    if (!layout) return;
-    const content = linesToContent(layout.lines);
-    setRichText(content.richText);
-    setText(content.text);
-    setHtml(content.html);
+    if (!autoLayout) return;
+    if (layout) {
+      const content = linesToContent(layout.lines);
+      setRichText(content.richText);
+      setText(content.text);
+      setHtml(content.html);
+    }
     setAutoLayout(false);
     notify('Impaginazione automatica spenta: a capo e dimensione ora sono manuali.');
-  }, [layout, setRichText, setText, setHtml]);
+  }, [autoLayout, layout, setRichText, setText, setHtml]);
   // + e − (e la casella della dimensione): con l'automatico acceso cambiano
   // solo la dimensione; a capo e posizione si ricalcolano da soli.
   const setTextFontSizeManual = useCallback(value => {
