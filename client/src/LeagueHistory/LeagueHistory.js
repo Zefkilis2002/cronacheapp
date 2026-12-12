@@ -5,6 +5,7 @@ import { usePosterScale } from '../utils/usePosterScale';
 import './LeagueHistory.css';
 import Icon from '../components/ui/Icon';
 import { useProject } from '../hooks/useProject';
+import InstagramImport from '../components/ui/InstagramImport';
 
 // Logo di default in basso a destra (logo del sito, bianco)
 const DEFAULT_BRAND_LOGO = '/logosito/Logo_CE_bianco.svg';
@@ -276,7 +277,7 @@ const LeagueHistory = () => {
         </div>
     );
 
-    const renderAssetUpload = (label, icon, src, setter, inputId, onReset) => (
+    const renderAssetUpload = (label, icon, src, setter, inputId, onReset = null, withInstagram = false) => (
         <div>
             <label className="block text-xs font-semibold mb-2 text-gray-300">{label}</label>
             <div className="flex items-center space-x-2">
@@ -297,6 +298,11 @@ const LeagueHistory = () => {
                     </>
                 )}
             </div>
+            {withInstagram && (
+                <div className="mt-2">
+                    <InstagramImport collapsible label="Da Instagram" onImage={(image) => setter(image)} />
+                </div>
+            )}
         </div>
     );
 
@@ -408,8 +414,8 @@ const LeagueHistory = () => {
                         <h2 className="text-xs uppercase tracking-widest text-gray-400 font-bold mb-4 border-b border-gray-700 pb-2">Immagini</h2>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                            {renderAssetUpload('Protagonista', 'fa-user', playerSrc, setPlayerSrc, 'lhPlayerUpload')}
-                            {renderAssetUpload('Sfondo (sfocato)', 'fa-image', backgroundSrc, setBackgroundSrc, 'lhBgUpload')}
+                            {renderAssetUpload('Protagonista', 'fa-user', playerSrc, setPlayerSrc, 'lhPlayerUpload', null, true)}
+                            {renderAssetUpload('Sfondo (sfocato)', 'fa-image', backgroundSrc, setBackgroundSrc, 'lhBgUpload', null, true)}
                             {renderAssetUpload('Logo/Stemma destra (tutte)', 'fa-shield-halved', defaultBadgeSrc, setDefaultBadgeSrc, 'lhBadgeUpload')}
                             {renderAssetUpload('Stemma targhetta', 'fa-certificate', titleLogoSrc, setTitleLogoSrc, 'lhTitleLogoUpload')}
                             {renderAssetUpload(

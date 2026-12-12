@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { applyAcrSportFilterToSrc, applyUpscaleFilterToSrc } from '../../filters/acrSport';
 import { retireObjectUrl } from '../../utils/objectUrls';
+import InstagramImport from '../ui/InstagramImport';
 
 const ImageControl = ({
     userImage,
@@ -120,6 +121,18 @@ const ImageControl = ({
                 >
                     Download
                 </button>
+            </div>
+
+            <div className="image-control-instagram">
+                <InstagramImport
+                    label="Foto da Instagram"
+                    disabled={isLoading}
+                    onImage={(image) => {
+                        originalImageRef.current = image;
+                        setUserImage(image);
+                        setFilterApplied(false);
+                    }}
+                />
             </div>
 
             {isLoading && (

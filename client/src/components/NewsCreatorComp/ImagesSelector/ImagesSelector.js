@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import './ImagesSelector.css';
 import LogoFetcher from '../../FullTimeComp/LogoFetcher/LogoFetcher';
+import InstagramImport from '../../ui/InstagramImport';
 
 function ImagesSelector({
   handleBackgroundUpload,
@@ -187,6 +188,13 @@ function ImagesSelector({
           >
             Cerca web
           </button>
+        </div>
+
+        <div className="images-selector-instagram">
+          <InstagramImport
+            label="Da Instagram (post, reel o storia)"
+            onImage={(image) => handleBackgroundFromSearch(image)}
+          />
         </div>
 
         <div className="logo-actions-row" style={{ marginBottom: '15px' }}>

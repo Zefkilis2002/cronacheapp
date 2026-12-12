@@ -4,7 +4,7 @@ import { exportStage } from '../../../utils/exportStage';
 import React, { useState, useRef } from 'react';
 import config from '../../../config';
 import { applyAcrSportFilterToSrc, applyUpscaleFilterToSrc } from '../../../filters/acrSport';
-import axios from 'axios';
+import InstagramImport from '../../ui/InstagramImport';
 import { saveImage } from '../../../utils/saveImage';
 import LogoFetcher from '../LogoFetcher/LogoFetcher';
 import './TabellinoControls.css';
@@ -33,12 +33,8 @@ function TabellinoControls({
   setCompetitionLogo
 }) {
 
-  const [isLoading, setIsLoading] = useState(false);
   const [showCompetitionFetcher, setShowCompetitionFetcher] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [carouselImages, setCarouselImages] = useState([]);
-  const [showCarouselSelector, setShowCarouselSelector] = useState(false);
-  const [selectedCarouselIndex, setSelectedCarouselIndex] = useState(0);
   const [imageQualityInfo, setImageQualityInfo] = useState(null);
   // Stato filtro RAW
   const [isFiltering, setIsFiltering] = useState(false);
@@ -48,36 +44,35 @@ function TabellinoControls({
   const filteredUrlRef = useRef(null);
   const currentSourceRef = useRef(null); // 'instagram' | 'user'
 
-  // Funzione migliorata per gestire l'upload dell'immagine
+  // Immagine dell'utente: file caricato o screenshot incollato nel campo Instagram.
+  const applyUserImage = (imageUrl) => {
+    originalUserImageRef.current = imageUrl;
+    currentSourceRef.current = 'user';
+    setFilterApplied(false);
+    if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); filteredUrlRef.current = null; }
+
+    const img = new Image();
+    img.onload = () => {
+      setImageQualityInfo({
+        width: img.width,
+        height: img.height,
+        source: 'upload',
+        aspectRatio: (img.width / img.height).toFixed(2)
+      });
+    };
+    img.src = imageUrl;
+
+    setInstagramImage(null);
+    setUserImage(imageUrl);
+  };
+
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      const imageUrl = ev.target.result;
-      // Memorizza l’originale e la sorgente
-      originalUserImageRef.current = imageUrl;
-      currentSourceRef.current = 'user';
-      setFilterApplied(false);
-      if (filteredUrlRef.current) { retireObjectUrl(filteredUrlRef.current); filteredUrlRef.current = null; }
-
-      // Verifica le dimensioni dell'immagine caricata
-      const img = new Image();
-      img.onload = () => {
-        console.log(`Immagine caricata: ${img.width}x${img.height}`);
-        setImageQualityInfo({
-          width: img.width,
-          height: img.height,
-          source: 'upload',
-          aspectRatio: (img.width / img.height).toFixed(2)
-        });
-      };
-      img.src = imageUrl;
-
-      setUserImage(imageUrl);
-    };
+    reader.onload = (ev) => applyUserImage(ev.target.result);
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   // Funzione migliorata per il download che preserva l'aspect ratio
@@ -98,52 +93,10 @@ function TabellinoControls({
     }
   };
 
-  // Normalizza qualsiasi forma di link Instagram in un target per il server.
-  // Supporta /p/, /reel/, /reels/, /tv/, i link /share/ (redirect risolto lato
-  // server) e lo shortcode "nudo".
-  const getInstagramUrl = (instaLink) => {
-    if (!instaLink || typeof instaLink !== 'string') return null;
-
-    const link = instaLink.trim();
-    if (!link) return null;
-
-    // Shortcode nudo (es. C6G2rzmuBoH)
-    if (!link.includes('/') && !link.includes('.')) {
-      return `https://www.instagram.com/p/${link}/`;
-    }
-
-    const absolute = link.startsWith('http') ? link : `https://${link}`;
-
-    // Link condivisi dall'app: il redirect lo segue il server
-    if (/instagram\.com\/share\//i.test(absolute)) return absolute;
-
-    const match = absolute.match(/instagram\.com\/(?:[^/?#]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
-    if (match) return `https://www.instagram.com/p/${match[1]}/`;
-
-    return null;
-  };
-
   // Le immagini del CDN Instagram passano sempre dal proxy del server
   // (hotlink protection + CORS sul canvas).
   const toProxyUrl = (url) => `${config.API_BASE_URL}/proxy-image?url=${encodeURIComponent(url)}`;
 
-  const checkServerConnection = async () => {
-    setErrorMessage('');
-    try {
-      // Verifica reale della connessione
-      await axios.get(`${config.API_BASE_URL}/api/health-check`);
-      return true;
-    } catch (error) {
-      console.error("Errore di connessione:", error);
-      // Nessuna risposta HTTP (Network Error / timeout): il server non risponde
-      // affatto, non è un problema del post Instagram.
-      const errorMsg = !error.response
-        ? `Server non raggiungibile (${config.API_BASE_URL}). Avvialo con 'npm run dev:server' o attendi qualche secondo se è appena stato risvegliato.`
-        : `Errore server: ${error.message}`;
-      setErrorMessage(errorMsg);
-      return false;
-    }
-  };
 
   // Carica una singola slide (scelta dall'utente o unica del post)
   const selectCarouselImage = async (slide) => {
@@ -177,7 +130,6 @@ function TabellinoControls({
       // Pulisci l'immagine utente precedente per evitare sovrapposizioni
       setUserImage(null);
       setInstagramImage(imageUrl);
-      setShowCarouselSelector(false);
       setErrorMessage('');
 
     } catch (error) {
@@ -186,92 +138,6 @@ function TabellinoControls({
     }
   };
 
-  // Recupera il post Instagram: se è un carosello mostra il selettore delle
-  // slide e attende la scelta dell'utente, altrimenti carica subito l'immagine.
-  const fetchInstagramPost = async () => {
-    setIsLoading(true);
-    setErrorMessage('');
-    setCarouselImages([]);
-    setShowCarouselSelector(false);
-    setImageQualityInfo(null);
-
-    if (!(await checkServerConnection())) {
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      const instagramUrl = getInstagramUrl(instagramLink);
-      if (!instagramUrl) {
-        throw new Error("Link Instagram non valido");
-      }
-
-      const response = await axios.get(`${config.API_BASE_URL}/api/instagram-image`, {
-        params: {
-          url: instagramUrl,
-          getCarouselImages: true,
-          quality: 'original',
-        },
-        timeout: 60000
-      });
-
-      if (!response.data || !response.data.status) {
-        throw new Error(response.data?.message || 'Risposta server non valida');
-      }
-
-      const { items, carouselImages: legacyCarousel } = response.data;
-
-      // `items` è il contratto nuovo; `carouselImages` resta come fallback
-      const slides = (Array.isArray(items) && items.length > 0)
-        ? items
-        : (legacyCarousel || []).map((url, index) => ({
-          index,
-          slide: index + 1,
-          url,
-          thumbnailUrl: url,
-          isVideo: false
-        }));
-
-      if (slides.length === 0) {
-        throw new Error("Nessuna immagine trovata nel post");
-      }
-
-      const withTotal = slides.map(item => ({ ...item, totalSlides: slides.length }));
-
-      if (withTotal.length > 1) {
-        // Carosello: nessun caricamento automatico, decide l'utente
-        setCarouselImages(withTotal);
-        setShowCarouselSelector(true);
-        setSelectedCarouselIndex(-1);
-        setInstagramImage(null);
-        setUserImage(null);
-      } else {
-        setSelectedCarouselIndex(0);
-        await selectCarouselImage(withTotal[0]);
-      }
-
-    } catch (error) {
-      console.error("Errore dettagliato:", error);
-      let errorMsg = `Errore: ${error.message}`;
-      if (error.response) {
-        switch (error.response.status) {
-          case 400: errorMsg = "Link Instagram non valido."; break;
-          case 404: errorMsg = error.response.data?.message || "Post non trovato."; break;
-          case 403: errorMsg = "Post privato o protetto."; break;
-          case 429: errorMsg = "Troppi tentativi. Riprova tra qualche minuto."; break;
-          case 500: errorMsg = "Errore del server."; break;
-          default: errorMsg = `Errore sconosciuto: ${error.response.status}`; break;
-        }
-      }
-      setErrorMessage(errorMsg);
-      setInstagramImage(null);
-      setImageQualityInfo(null);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Removed preloadImages function
 
   // Funzione per ottenere informazioni dettagliate sull'immagine
   const getImageInfo = (imageUrl) => {
@@ -470,45 +336,20 @@ function TabellinoControls({
       {/* Caricamento immagine */}
       <h3>Carica sfondo:</h3>
 
-      <div className="instagram-container">
-        <input
-          className='instagramInput'
-          type="text"
-          placeholder="Enter Instagram Post Link"
-          value={instagramLink}
-          onChange={(e) => setInstagramLink(e.target.value)}
-          disabled={isLoading}
-        />
-        <button
-          className="load-btn-circle"
-          onClick={fetchInstagramPost}
-          disabled={isLoading}
-          title="Carica post Instagram"
-        >
-          {isLoading ? '...' : (
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              stroke="#000"
-              strokeWidth="3"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          )}
-        </button>
-      </div>
+      <InstagramImport
+        label="Link Instagram (post, reel o storia)"
+        output="url"
+        value={instagramLink}
+        onChange={setInstagramLink}
+        onImage={(url, slide) => selectCarouselImage(slide || url)}
+        onPasteImage={applyUserImage}
+      />
 
       {/* Pulsanti azioni */}
       <div className="action-buttons-row">
         <button
           className="customFileUpload"
           onClick={() => document.getElementById('fileUpload').click()}
-          disabled={isLoading}
         >
           File
         </button>
@@ -527,7 +368,7 @@ function TabellinoControls({
         <button
           className={filterApplied ? "customFileUpload" : "instagramButton"}
           onClick={filterApplied ? removeRawFilter : applyRawFilter}
-          disabled={isLoading || isFiltering || (!originalUserImageRef.current && !originalInstagramImageRef.current)}
+          disabled={isFiltering || (!originalUserImageRef.current && !originalInstagramImageRef.current)}
           title={filterApplied ? "Rimuovi il filtro e ripristina l'immagine originale" : "Applica il filtro Camera Raw allo sfondo corrente"}
         >
           {isFiltering ? '...' : (filterApplied ? '❌ Filtro' : 'Filtro')}
@@ -536,7 +377,7 @@ function TabellinoControls({
         <button
           className="instagramButton"
           onClick={applyUpscale}
-          disabled={isLoading || isFiltering || (!originalUserImageRef.current && !originalInstagramImageRef.current)}
+          disabled={isFiltering || (!originalUserImageRef.current && !originalInstagramImageRef.current)}
           title="Raddoppia la risoluzione e applica nitidezza"
         >
           {isFiltering ? '...' : 'Upscale'}
@@ -565,39 +406,6 @@ function TabellinoControls({
         </div>
       )}
 
-      {/* Selettore carosello */}
-      {showCarouselSelector && carouselImages.length > 0 && (
-        <div className="carousel-selector">
-          <h4>Post a carosello: {carouselImages.length} slide — quale vuoi caricare?</h4>
-          <div className="carousel-images">
-            {carouselImages.map((item, index) => (
-              <div
-                key={`carousel-${item.index ?? index}`}
-                onClick={() => {
-                  setSelectedCarouselIndex(index);
-                  selectCarouselImage(item);
-                }}
-                className={`carousel-image-item ${index === selectedCarouselIndex ? 'selected' : ''}`}
-                title={item.isVideo ? `Slide ${item.slide} (video: verrà usata la copertina)` : `Slide ${item.slide}`}
-              >
-                <img
-                  src={toProxyUrl(item.thumbnailUrl || item.url)}
-                  alt={`Slide ${item.slide}`}
-                />
-                <div className="carousel-image-caption">
-                  {item.slide}{item.isVideo ? ' 🎬' : ''}
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            className="ce-btn"
-            onClick={() => setShowCarouselSelector(false)}
-          >
-            Annulla
-          </button>
-        </div>
-      )}
 
       {/* Controlli risultato */}
       <div className="result-inputs">

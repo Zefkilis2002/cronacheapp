@@ -110,7 +110,7 @@ app.get('/api/instagram-image', async (req, res) => {
   } catch (error) {
     const status = error.statusCode || 500;
     console.error('[Instagram] Errore:', error.message);
-    res.status(status).json({ status: false, message: error.message });
+    res.status(status).json({ status: false, message: error.message, code: error.code || null });
   }
 });
 

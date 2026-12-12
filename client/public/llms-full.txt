@@ -86,7 +86,7 @@ Il colore della copertina segue la squadra protagonista della notizia.
 
 Stemmi già presenti: `/loghi/SuperLeague/` + `aek.png`, `ael.png`, `aris.png`, `asteras.png`, `atromitos.png`, `kifisia.png`, `levadiakos.png`, `ofi.png`, `olympiakos.png`, `panathinaikos.png`, `panetolikos.png`, `panseraikos.png`, `paok.png`, `volos.png`; nazionale: `/loghi/grecia.png`.
 
-Foto da URL: il server dell'immagine deve consentire CORS, altrimenti la foto si vede ma l'export fallisce. Funzionano i percorsi dell'app e, di norma, Wikimedia Commons (`upload.wikimedia.org`). Le immagini di Instagram e di molti siti di news non funzionano: in quel caso carica il file dalla scheda «Immagini & Sfondi».
+Foto da URL: il server dell'immagine deve consentire CORS, altrimenti la foto si vede ma l'export fallisce. Funzionano i percorsi dell'app e, di norma, Wikimedia Commons (`upload.wikimedia.org`). Le immagini di molti siti di news non funzionano: in quel caso carica il file dalla scheda «Immagini & Sfondi». Le foto di Instagram non vanno nel JSON: incolla il link del post, del reel o della storia nel campo «Da Instagram» dell'editor (FullTime, News, Classifica, Key Players, Campionati, Player Stats, Line Up). Si carica da solo; con i caroselli scegli la slide. Le storie che Instagram mostra solo con il login non si scaricano dal link: incolla uno screenshot nello stesso campo (Ctrl+V).
 
 ## 4. Ricette per formato
 
