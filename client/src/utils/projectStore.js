@@ -2,7 +2,8 @@
 // restano alla qualità originale senza passare da localStorage. Nessun servizio
 // remoto: nessun costo e nessun dato lascia il dispositivo.
 const DB_NAME = 'cronacheapp';
-const DB_VERSION = 1;
+// v2: archivio «media» per i video, salvati a parte rispetto ai progetti.
+const DB_VERSION = 2;
 const OPEN_TIMEOUT = 4000;
 export const PROJECTS_EVENT = 'cronacheapp:projects';
 
@@ -26,6 +27,7 @@ function open() {
         const db = request.result;
         if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts', { keyPath: 'editor' });
         if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
       };
       request.onsuccess = () => {
         clearTimeout(timer);
@@ -76,3 +78,10 @@ export async function duplicateProject(id) {
   await putProject(copy);
   return copy;
 }
+
+// Video: il Blob resta qui, i progetti tengono solo `mediaId`. Così la bozza
+// salvata ogni pochi istanti non riscrive centinaia di MB.
+export const putMedia = record => run('media', 'readwrite', store => store.put(record));
+export const getMedia = id => run('media', 'readonly', store => store.get(id));
+export const deleteMedia = id => run('media', 'readwrite', store => store.delete(id));
+export const listMediaIds = () => run('media', 'readonly', store => store.getAllKeys());

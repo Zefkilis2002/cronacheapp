@@ -4,6 +4,7 @@ import { getActiveProject, subscribeActiveProject } from '../../utils/activeProj
 import { FORMATS, WIDTHS, getExportSettings, setExportSettings } from '../../utils/exportSettings';
 import { findTool } from '../../config/tools';
 import { notify } from '../../utils/notify';
+import { collectMediaIds } from '../../video/videoItem';
 import Icon from './Icon';
 
 const STATUS = {
@@ -48,6 +49,8 @@ const Panel = ({ project, close }) => {
       const result = await project.exportDocument(name.trim() || toolTitle);
       const safe = result.name.replace(/[^a-z0-9]+/gi, '_').toLowerCase() || project.editor;
       downloadText(JSON.stringify(result, null, 2), `${safe}.cronacheapp.json`);
+      // I video restano sul dispositivo: nel file c'è solo il riferimento.
+      if (collectMediaIds(result.data).size) notify('Il file contiene impaginazione e taglio dei video, ma non i video: aprendolo su un altro dispositivo andranno ricaricati con «Ricarica video».');
     } catch (error) { fail(error); }
   };
 

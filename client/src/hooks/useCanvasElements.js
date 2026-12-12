@@ -44,6 +44,13 @@ export function useCanvasElements() {
     e.target.value = null;
   }, []);
 
+  // Livello già pronto (es. un video): va in cima e resta selezionato.
+  const addBackgroundItem = useCallback((item) => {
+    setSelectedBackground(item.id);
+    setSelectedLogo(null);
+    setBackgroundImages(prev => [item, ...prev]);
+  }, []);
+
   const handleLogoUpload = useCallback((e, customOptions = null) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -217,7 +224,7 @@ export function useCanvasElements() {
     logos, setLogos,
     selectedBackground, setSelectedBackground,
     selectedLogo, setSelectedLogo,
-    handleBackgroundUpload, handleLogoUpload,
+    handleBackgroundUpload, handleLogoUpload, addBackgroundItem,
     removeBackgroundImage, removeLogo,
     reorderItems,
     updateItemPosition, moveElement, resizeElement,

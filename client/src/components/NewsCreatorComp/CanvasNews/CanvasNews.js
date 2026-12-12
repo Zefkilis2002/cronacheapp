@@ -5,6 +5,8 @@ import useImage from 'use-image';
 import { NEWS_LAYOUT } from '../../../config/layoutConstants';
 import '../../CanvasPreview.css';
 import { useCanvasPreview } from '../../../hooks/useCanvasPreview';
+import VideoNode from '../../../video/VideoNode';
+import { isVideo } from '../../../video/videoItem';
 
 const cacheNodeSafely = (node, image) => {
   if (!node || !image || !image.width || !image.height) return;
@@ -328,6 +330,7 @@ function CanvasNews({
   showSelection = true,
   highlightColor = '#e3001b',
   downloadImage,
+  downloadVideo = null,
   sourceText = '',
   sourceFont = 'Kenyan Coffee Regular',
   sourceColor = '#ffffff',
@@ -350,6 +353,10 @@ function CanvasNews({
     setSelectedBackground(id);
     setSelectedLogo(null);
   }, [setSelectedBackground, setSelectedLogo]);
+
+  const handleMoveBackground = useCallback((id, position) => {
+    updateItemPosition(id, position, null, setBackgroundImages);
+  }, [updateItemPosition, setBackgroundImages]);
 
   const handleSelectLogo = useCallback((id) => {
     setSelectedLogo(id);
@@ -563,6 +570,19 @@ function CanvasNews({
             </svg>
           </button>
         )}
+        {downloadVideo && (
+          <button
+            className="canvas-download-btn canvas-download-btn--video"
+            onClick={downloadVideo}
+            title="Scarica video (MP4)"
+            aria-label="Scarica video"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="5" width="14" height="14" rx="2"></rect>
+              <polygon points="22 7 16 12 22 17 22 7"></polygon>
+            </svg>
+          </button>
+        )}
         <Stage 
           ref={stageRef} 
           width={dimensions.width}
@@ -575,7 +595,16 @@ function CanvasNews({
         >
           <Layer>
             {/* Renderizza le immagini caricate dall'utente */}
-            {[...backgroundImages].reverse().map((bgImage) => (
+            {[...backgroundImages].reverse().map((bgImage) => isVideo(bgImage) ? (
+              <VideoNode
+                key={bgImage.id}
+                item={bgImage}
+                isSelected={selectedBackground === bgImage.id}
+                showSelection={showSelection}
+                onSelect={handleSelectBackground}
+                onMove={handleMoveBackground}
+              />
+            ) : (
               <BackgroundImage
                 key={bgImage.id}
                 bgImage={bgImage}

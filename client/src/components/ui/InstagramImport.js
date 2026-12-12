@@ -8,6 +8,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import config from '../../config';
 import { blobToDataUrl, imageUrlToDataUrl, instagramProxyUrl, parseInstagramLink } from '../../utils/instagramLink';
+import { downloadInstagramVideo } from '../../video/instagramVideo';
 import './InstagramImport.css';
 
 const MESSAGES = {
@@ -34,6 +35,7 @@ function errorText(error) {
  * @param {(link: string) => void} [props.onChange]
  * @param {string} [props.label]
  * @param {boolean} [props.collapsible] mostra solo un pulsante finché non serve
+ * @param {(blob: Blob, name: string) => Promise<unknown>} [props.onVideo] se presente, per reel e post video si può usare il video
  */
 export default function InstagramImport({
   onImage,
@@ -44,6 +46,7 @@ export default function InstagramImport({
   label = 'Da Instagram',
   collapsible = false,
   disabled = false,
+  onVideo = null,
 }) {
   const inputId = useId();
   const [localLink, setLocalLink] = useState('');
@@ -53,12 +56,39 @@ export default function InstagramImport({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null); // { type: 'error'|'ok'|'info', text }
   const [slides, setSlides] = useState([]);
+  const [videoChoice, setVideoChoice] = useState(null);
   const requestRef = useRef(0);
   const inputRef = useRef(null);
 
   useEffect(() => { if (open && collapsible) inputRef.current?.focus(); }, [open, collapsible]);
 
-  const deliver = async (slide) => {
+  const deliver = async (slide, asVideo = null) => {
+    // Reel o post video: si sceglie tra il video e la copertina.
+    if (asVideo === null && onVideo && slide.isVideo && slide.videoUrl) {
+      setVideoChoice(slide);
+      setStatus({ type: 'info', text: 'È un video: usa il video oppure solo la copertina.' });
+      setLoading(false);
+      return;
+    }
+    setVideoChoice(null);
+    if (asVideo) {
+      setLoading(true);
+      setStatus({ type: 'info', text: 'Scarico il video…' });
+      try {
+        const blob = await downloadInstagramVideo(slide.videoUrl, {
+          onProgress: (received, total) => setStatus({ type: 'info', text: total ? `Scarico il video… ${Math.round((received / total) * 100)} %` : `Scarico il video… ${(received / 1048576).toFixed(1)} MB` }),
+        });
+        const added = await onVideo(blob, `instagram_${slide.slide || 1}.mp4`);
+        setSlides([]);
+        setStatus(added ? { type: 'ok', text: 'Video caricato.' } : { type: 'error', text: 'Video scaricato ma non utilizzabile: vedi il messaggio in alto.' });
+      } catch (error) {
+        console.error('[Instagram] video non scaricato:', error);
+        setStatus({ type: 'error', text: error.message || 'Video non scaricabile: riprova o caricalo come file.' });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     setLoading(true);
     try {
       const src = output === 'url' ? slide.url : await imageUrlToDataUrl(instagramProxyUrl(slide.url));
@@ -79,6 +109,7 @@ export default function InstagramImport({
     const request = ++requestRef.current;
     setLoading(true);
     setSlides([]);
+    setVideoChoice(null);
     setStatus({ type: 'info', text: parsed.kind === 'post' ? 'Carico il post…' : 'Carico da Instagram…' });
     try {
       const { data } = await axios.get(`${config.API_BASE_URL}/api/instagram-image`, {
@@ -170,6 +201,15 @@ export default function InstagramImport({
       <p id={`${inputId}-status`} className={`ig-import__status ${status ? `is-${status.type}` : ''}`} role={status?.type === 'error' ? 'alert' : 'status'}>
         {status ? status.text : 'Si carica appena incolli il link. Storie non pubbliche: incolla uno screenshot (Ctrl+V).'}
       </p>
+      {videoChoice && (
+        <div className="ig-import__video-choice" role="group" aria-label="Video o copertina">
+          <img src={instagramProxyUrl(videoChoice.thumbnailUrl || videoChoice.url)} alt="Copertina del video" />
+          <button type="button" className="ce-btn ce-btn--sm ce-btn--primary" onClick={() => deliver(videoChoice, true)} disabled={loading}>
+            Usa il video{videoChoice.videoDuration ? ` (${Math.round(videoChoice.videoDuration)} s)` : ''}
+          </button>
+          <button type="button" className="ce-btn ce-btn--sm" onClick={() => deliver(videoChoice, false)} disabled={loading}>Usa la copertina</button>
+        </div>
+      )}
       {slides.length > 0 && (
         <div className="ig-import__slides" role="listbox" aria-label="Slide del carosello">
           {slides.map(slide => (
@@ -179,7 +219,7 @@ export default function InstagramImport({
               className="ig-import__slide"
               onClick={() => deliver(slide)}
               disabled={loading}
-              title={slide.isVideo ? `Slide ${slide.slide} (video: si usa la copertina)` : `Slide ${slide.slide}`}
+              title={slide.isVideo ? (onVideo && slide.videoUrl ? `Slide ${slide.slide} (video)` : `Slide ${slide.slide} (video: si usa la copertina)`) : `Slide ${slide.slide}`}
             >
               <img src={instagramProxyUrl(slide.thumbnailUrl || slide.url)} alt={`Slide ${slide.slide}`} loading="lazy" />
               <span>{slide.slide}{slide.isVideo ? ' ▶' : ''}</span>
