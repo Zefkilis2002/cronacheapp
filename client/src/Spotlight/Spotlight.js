@@ -3,6 +3,7 @@ import SpotlightPoster from './SpotlightPoster';
 import { exportPoster } from '../utils/exportPoster';
 import { usePosterScale } from '../utils/usePosterScale';
 import './Spotlight.css';
+import InstagramImport from '../components/ui/InstagramImport';
 
 // Dimensioni fisse di design del poster: il rendering è sempre a questa
 // risoluzione e viene solo riscalato via transform, così mobile e desktop
@@ -113,7 +114,7 @@ const Spotlight = () => {
         </>
     );
 
-    const renderAssetUpload = (label, icon, src, setter, inputId) => (
+    const renderAssetUpload = (label, icon, src, setter, inputId, onReset = null, withInstagram = false) => (
         <div>
             <label className="block text-xs font-semibold mb-2 text-gray-300">{label}</label>
             <div className="flex items-center space-x-2">
@@ -131,6 +132,11 @@ const Spotlight = () => {
                     </>
                 )}
             </div>
+            {withInstagram && (
+                <div className="mt-2">
+                    <InstagramImport collapsible label="Da Instagram" onImage={(image) => setter(image)} />
+                </div>
+            )}
         </div>
     );
 
@@ -269,7 +275,7 @@ const Spotlight = () => {
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {renderAssetUpload('Foto', 'fa-image', role.photo, (src) => updateRole(def.key, { photo: src }), photoInputId)}
+                                    {renderAssetUpload('Foto', 'fa-image', role.photo, (src) => updateRole(def.key, { photo: src }), photoInputId, null, true)}
                                     {renderAssetUpload('Stemma/Logo', 'fa-shield-halved', role.badge, (src) => updateRole(def.key, { badge: src }), badgeInputId)}
                                 </div>
                             </div>

@@ -8,8 +8,8 @@ Non c'è login, non c'è un'API e non c'è un database: bozze e progetti restano
 
 Nelle grafiche News il testo principale deve riempire **tutta la larghezza** della slide, con lo stesso piccolo margine a sinistra e a destra, ed essere appoggiato in basso con l'ultima riga interamente visibile. Un testo piccolo al centro con tanto spazio vuoto ai lati è un errore.
 
-- Nel link **non mettere `textFontSize` né `textPosition`**: l'editor calcola da solo la dimensione che riempie la larghezza e posiziona il testo in basso.
-- Se cambi il testo dopo l'apertura, premi **«⤢ Adatta alla larghezza»** (sezione «Testo Principale»).
+- Nel link **non mettere `textFontSize` né `textPosition`**: l'impaginazione automatica va a capo da sola, sceglie la dimensione che riempie la larghezza e posiziona il testo (in basso, o sotto le virgolette nelle interviste).
+- L'automatico resta attivo mentre modifichi il testo: non serve andare a capo né premere pulsanti. Il pulsante «⤢ Automatico · sì/no» (sezione «Testo Principale») lo spegne o lo riaccende. Con + e − si sceglie la dimensione e a capo e posizione si adattano da soli («⤢ Automatico · dimensione tua»; un clic torna alla dimensione automatica); trascinare il testo spegne l'automatico.
 - Spezza le righe in modo che abbiano lunghezze simili: la riga più lunga decide la dimensione. Meglio 2-4 righe piene che una riga lunghissima e una corta.
 - Se compare l'avviso «troppe righe», riscrivi il testo su meno righe più lunghe.
 - Controlla sempre con uno screenshot: margini uguali ai lati, nessuna parola tagliata.
@@ -33,7 +33,7 @@ Due forme equivalenti:
 `#json=` è la più comoda: scrivi il JSON in chiaro nella barra degli indirizzi, il browser lo codifica da solo. Regole:
 
 - Il JSON può essere solo l'oggetto dei campi (come negli esempi) oppure un progetto completo `{"app":"cronacheapp","schema":1,"editor":"news","data":{…}}`.
-- Gli a capo nel testo si scrivono `\n` dentro la stringa JSON. Il simbolo `%` va scritto `%25`.
+- Scrivi il testo di seguito: con l'impaginazione automatica gli a capo li decide l'editor e i `\n` vengono ignorati. Servono solo con `"autoLayout":false`. Il simbolo `%` va scritto `%25`.
 - Si applicano solo i campi che l'editor conosce; un valore di tipo sbagliato viene ignorato. Un elenco sostituisce quello presente.
 - Il lavoro che era aperto non si perde: il pulsante «Annulla» lo ripristina.
 - Dopo l'apertura il link viene tolto dalla barra: per riprovare, riaprilo.
@@ -46,9 +46,10 @@ Canvas 1440 × 1800 (4:5, esportato a 1080 × 1350). Coordinate: `x` = 0 è il c
 | Campo | Valore |
 | --- | --- |
 | `backgroundImage` | Cornice/sfondo grafico. Vedi elenco sotto. |
-| `text` | Testo principale. Righe separate da `\n`; evidenzia con `*parola*` (un asterisco per lato). |
+| `text` | Testo principale, scritto di seguito; evidenzia con `*parola*` (un asterisco per lato). |
+| `autoLayout` | `true` (predefinito nei link senza `textFontSize`): a capo e dimensione automatici. `false`: righe e dimensione come indicate. |
 | `textFont` | `Kuunari-Black-Condensed` (copertine), `SkateSans-Regular` (interviste), `Allotrope-Bold` (Sky Sport), `Kenyan Coffee Regular`, `Kenyan Coffee Bold`, `Benzin-Regular`, `Benzin-Medium`, `Benzin-Semibold`. |
-| `textFontSize` | **Ometti nei link**: senza questo campo il testo viene adattato alla larghezza. Indicalo solo per una scelta voluta. |
+| `textFontSize` | **Ometti nei link**: senza questo campo l'impaginazione è automatica. Indicalo, con `"autoLayout":false`, solo per una scelta voluta. |
 | `textColor` | Sempre `#FFFFFF`. |
 | `highlightColor` | Colore delle parti tra asterischi. |
 | `textPosition` | Ometti nei link: viene calcolata insieme alla dimensione (testo in basso). |
@@ -58,11 +59,34 @@ Canvas 1440 × 1800 (4:5, esportato a 1080 × 1350). Coordinate: `x` = 0 è il c
 | `logos` | Stemmi. Elenco di `{"id":"logo-1","src":"/loghi/SuperLeague/aek.png","position":{"x":65,"y":1260},"scale":{"scaleX":0.5,"scaleY":0.5}}`. |
 | `textAboveImages` | `true` (predefinito) testo davanti alle immagini. |
 
-Sfondi (`backgroundImage`): `/sfondoNotizie/curiosità-blu.png`, `curiosità-azzurra.png`, `curiosità-rossa.png`, `curiosità-gialla.png`, `curiosità-verde.png`, `curiosità-nera.png`, `interviste.png` (Intervista), `notizia.png` (Notizia Sky Sport), `Trasferimento.png`, `dichiarazioni.png`, `breaking.png`, `roumor.png`, `citation.png`, `news.png`, `news2.png`, `news3.png`, `sfumatura.png`, `sfumaturaGrande.png`, `vuoto.png` — tutti sotto `/sfondoNotizie/`.
+Sfondi (`backgroundImage`). Nel link usa il percorso; nel menu «Scegli lo sfondo» compare il nome della seconda colonna, raggruppato per uso:
+
+| Percorso | Nome nel menu | Quando usarlo |
+| --- | --- | --- |
+| `/sfondoNotizie/curiosità-blu.png` | Blu · Grecia | Copertine e curiosità sulla Grecia e sulle squadre blu |
+| `/sfondoNotizie/curiosità-azzurra.png` | Azzurro · greci all'estero | Giocatori greci all'estero, squadre azzurre |
+| `/sfondoNotizie/curiosità-rossa.png` | Rosso · Olympiakos | Squadre rosse |
+| `/sfondoNotizie/curiosità-verde.png` | Verde · Panathinaikos | Squadre verdi |
+| `/sfondoNotizie/curiosità-gialla.png` | Giallo · AEK, Aris | Squadre gialle |
+| `/sfondoNotizie/curiosità-nera.png` | Nero · PAOK | Squadre bianconere |
+| `/sfondoNotizie/curiosità-visini.png` | Bordeaux | Squadre bordeaux |
+| `/sfondoNotizie/interviste.png` | Intervista · virgolette verdi | Interviste e dichiarazioni (formato del profilo) |
+| `/sfondoNotizie/dichiarazioni.png` | Dichiarazione · virgolette bianche | Variante delle interviste |
+| `/sfondoNotizie/citation.png` | Citazione in riquadro | Citazione dentro un riquadro scuro |
+| `/sfondoNotizie/notizia.png` | Sky Sport · notizia e mercato | Ultime notizie e mercato (formato del profilo) |
+| `/sfondoNotizie/Trasferimento.png` | Trasferimento · due stemmi ◄ ► | Trasferimento con stemma di partenza e di arrivo |
+| `/sfondoNotizie/breaking.png` | Breaking news · fascia gialla | Notizia urgente |
+| `/sfondoNotizie/roumor.png` | Rumor di mercato · fascia blu | Voci di mercato non ufficiali |
+| `/sfondoNotizie/news.png`, `news3.png`, `news2.png` | Riquadro NEWS scuro, chiaro, con megafono | Notizia dentro un riquadro |
+| `/sfondoNotizie/sfumatura.png`, `sfumaturaGrande.png`, `vuoto.png` | Sfumatura nera bassa, alta, Nessuno | Basi neutre |
+
+Il colore della copertina segue la squadra protagonista della notizia.
+
+**Tipo di post (carosello in cima ai controlli).** Un clic su una scheda imposta sfondo, font e colori del formato; il testo già scritto resta e viene riadattato alla larghezza. Le copertine portano il testo in maiuscolo; Intervista lo porta in maiuscolo, toglie le evidenziazioni tra asterischi e lo fa partire subito sotto le virgolette, con la fonte sotto; Sky Sport riporta un testo scritto tutto in maiuscolo a maiuscole normali (controlla i nomi propri). Schede: Copertina Grecia (blu), Copertina azzurra, rossa, verde, gialla, nera, bordeaux (Kuunari, evidenziazioni nel colore della squadra), Intervista (SkateSans) e Sky Sport (Allotrope, evidenziazioni rosse). Chi lavora con i link ottiene lo stesso risultato indicando `backgroundImage`, `textFont` e `highlightColor` come nelle ricette del § 4.
 
 Stemmi già presenti: `/loghi/SuperLeague/` + `aek.png`, `ael.png`, `aris.png`, `asteras.png`, `atromitos.png`, `kifisia.png`, `levadiakos.png`, `ofi.png`, `olympiakos.png`, `panathinaikos.png`, `panetolikos.png`, `panseraikos.png`, `paok.png`, `volos.png`; nazionale: `/loghi/grecia.png`.
 
-Foto da URL: il server dell'immagine deve consentire CORS, altrimenti la foto si vede ma l'export fallisce. Funzionano i percorsi dell'app e, di norma, Wikimedia Commons (`upload.wikimedia.org`). Le immagini di Instagram e di molti siti di news non funzionano: in quel caso carica il file dalla scheda «Immagini & Sfondi».
+Foto da URL: il server dell'immagine deve consentire CORS, altrimenti la foto si vede ma l'export fallisce. Funzionano i percorsi dell'app e, di norma, Wikimedia Commons (`upload.wikimedia.org`). Le immagini di molti siti di news non funzionano: in quel caso carica il file dalla scheda «Immagini & Sfondi». Le foto di Instagram non vanno nel JSON: incolla il link del post, del reel o della storia nel campo «Da Instagram» dell'editor (FullTime, News, Classifica, Key Players, Campionati, Player Stats, Line Up). Si carica da solo; con i caroselli scegli la slide. Le storie che Instagram mostra solo con il login non si scaricano dal link: incolla uno screenshot nello stesso campo (Ctrl+V).
 
 ## 4. Ricette per formato
 
@@ -70,13 +94,13 @@ Foto da URL: il server dell'immagine deve consentire CORS, altrimenti la foto si
 
 Sfondo «Curiosità» nel colore della squadra (Grecia → blu, Olympiakos → rossa, AEK → gialla, Panathinaikos → verde, PAOK → nera). Kuunari Black Condensed, TUTTO MAIUSCOLO, evidenziazione in una tonalità più scura dello sfondo. Titolo breve su 2-4 righe.
 
-    https://cronacheapp.web.app/news#json={"backgroundImage":"/sfondoNotizie/curiosità-blu.png","title":"","text":"LA GRECIA SI *QUALIFICA* A\nEURO 21 PER LA PRIMA\nVOLTA DOPO IL *2001*.","textFont":"Kuunari-Black-Condensed","textColor":"#FFFFFF","highlightColor":"#0B2A6B"}
+    https://cronacheapp.web.app/news#json={"backgroundImage":"/sfondoNotizie/curiosità-blu.png","title":"","text":"LA GRECIA SI *QUALIFICA* A\nEURO 21 PER LA PRIMA\nVOLTA DOPO IL *2001*.","textFont":"Kuunari-Black-Condensed","textColor":"#FFFFFF","highlightColor":"#001088"}
 
 Carosello di curiosità: la prima slide dà la notizia, ogni slide interna aggiunge un fatto o un dato (può avere più righe).
 
 ### Intervista / dichiarazione
 
-Sfondo Intervista, SkateSans Regular, citazione verificata su righe brevi, nome in MAIUSCOLO in `sourceText`. Le righe si alternano da sole bianco / verde: qui **non usare gli asterischi** (creerebbero riquadri colorati).
+Sfondo Intervista, SkateSans Regular, citazione verificata su righe brevi, nome in MAIUSCOLO in `sourceText`. Le righe si alternano da sole bianco / verde: qui **non usare gli asterischi** (vengono ignorati). Senza `textFontSize` il testo parte subito sotto le virgolette e la fonte va sotto il testo.
 
     https://cronacheapp.web.app/news#json={"backgroundImage":"/sfondoNotizie/interviste.png","title":"","text":"AVEVAMO UN ATTORE IN CAMPO.\nNON È DA HOLLYWOOD,\nNÉ DA BOLLYWOOD.","textFont":"SkateSans-Regular","textColor":"#FFFFFF","sourceText":"MARKO NIKOLIĆ"}
 
@@ -113,7 +137,7 @@ Per i campi completi di ogni editor parti da «Progetto → Esporta JSON».
 
 ## 5. Controlli prima di consegnare
 
-- Testo bianco **a tutta larghezza** con margine uguale ai lati («⤢ Adatta alla larghezza»), ultima riga interamente visibile, blocco centrato («↔ Centra»).
+- Testo bianco **a tutta larghezza** con margine uguale ai lati («⤢ Automatico · sì»), ultima riga interamente visibile, blocco centrato.
 - Volti ed elementi importanti non coperti dal testo; foto a tutta pagina senza fasce vuote.
 - FullTime: squadre, risultato, marcatori, minuti, autogol, recupero e rigori corretti; stemmi giusti.
 - Export JPG 1080 × 1350; slide numerate nell'ordine di pubblicazione.

@@ -106,3 +106,5 @@
 @media (prefers-reduced-motion: reduce) {
   .loading-bar-animation { animation-duration: 4s; }
 }
+/* Campo «Foto da Instagram» sotto i pulsanti dell'immagine. */
+.image-control-instagram { width: 100%; margin-top: var(--ce-space-3); }

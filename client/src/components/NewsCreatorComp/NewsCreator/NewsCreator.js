@@ -1,5 +1,18 @@
 import React from 'react';
 import './NewsCreator.css';
+import { NEWS_BACKGROUND_GROUPS, NEWS_FONT_GROUPS, NEWS_POST_TYPES } from '../../../config/newsStyles';
+
+// Menu a gruppi: nome chiaro e uso del font o dello sfondo nell'etichetta.
+const GroupedOptions = ({ groups }) => groups.map(group => (
+  <optgroup key={group.label} label={group.label}>
+    {group.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+  </optgroup>
+));
+
+// Un valore salvato che non è più in elenco resta visibile e selezionato.
+const withCurrent = (groups, value) => (!value || groups.some(group => group.options.some(option => option.value === value))
+  ? groups
+  : [...groups, { label: 'Altro', options: [{ value, label: value }] }]);
 
 function NewsCreator({
   title,
@@ -37,13 +50,18 @@ function NewsCreator({
   setTitlePosition,
   setTextPosition,
   setSourcePosition,
-  onFitText = null,
+  autoLayout = false,
+  autoTextSize = true,
+  onToggleAutoLayout = null,
+  layoutFillsWidth = true,
   isInterviewStyle,
   isTransferStyle = false,
   logos = [],
   handleLogoUpload = null,
   removeLogo = null,
-  onOpenLogoSearch = null
+  onOpenLogoSearch = null,
+  onApplyPostType = null,
+  activePostType = null
 }) {
   React.useEffect(() => {
     if (textContainerRef.current && textContainerRef.current.innerHTML !== html) {
@@ -53,6 +71,32 @@ function NewsCreator({
 
   return (
     <div className="news-controls">
+
+      {onApplyPostType && (
+        <>
+          <div className="control-group">
+            <h3 className="group-title">Tipo di post</h3>
+            <p className="ce-hint post-type-hint">Imposta sfondo, font, colori e maiuscole del formato. Il testo resta e viene adattato alla larghezza.</p>
+            <div className="post-type-carousel" role="group" aria-label="Tipo di post">
+              {NEWS_POST_TYPES.map(type => (
+                <button
+                  key={type.id}
+                  type="button"
+                  className={`post-type-card ${activePostType === type.id ? 'is-active' : ''}`}
+                  aria-pressed={activePostType === type.id}
+                  onClick={() => onApplyPostType(type)}
+                  title={`${type.name}: ${type.hint}`}
+                >
+                  <img src={type.thumb} alt="" loading="lazy" width="120" height="150" />
+                  <span className="post-type-name">{type.name}</span>
+                  <span className="post-type-desc">{type.hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <hr className="separator" />
+        </>
+      )}
 
       {/* Gruppo 1: Impostazioni Generali (Sfondo e Toggle) */}
       <div className="control-group">
@@ -66,25 +110,7 @@ function NewsCreator({
               onChange={handleBackgroundChange}
               value={backgroundImage}
             >
-              <option value="/sfondoNotizie/sfumatura.png">Sfumatura</option>
-              <option value="/sfondoNotizie/sfumaturaGrande.png">Sfumatura2</option>
-              <option value="/sfondoNotizie/interviste.png">Intervista</option>
-              <option value="/sfondoNotizie/Trasferimento.png">Trasferimento</option>
-              <option value="/sfondoNotizie/dichiarazioni.png">Dichiarazioni</option>
-              <option value="/sfondoNotizie/news.png">News</option>
-              <option value="/sfondoNotizie/news2.png">News 2</option>
-              <option value="/sfondoNotizie/news3.png">News 3</option>
-              <option value="/sfondoNotizie/breaking.png">Breaking</option>
-              <option value="/sfondoNotizie/roumor.png">Roumor</option>
-              <option value="/sfondoNotizie/citation.png">Citation</option>
-              <option value="/sfondoNotizie/notizia.png">Notizia Sky Sport</option>
-              <option value="/sfondoNotizie/curiosità-azzurra.png">Curiosità Azzurra</option>
-              <option value="/sfondoNotizie/curiosità-blu.png">Curiosità Blu</option>
-              <option value="/sfondoNotizie/curiosità-gialla.png">Curiosità Gialla</option>
-              <option value="/sfondoNotizie/curiosità-nera.png">Curiosità Nera</option>
-              <option value="/sfondoNotizie/curiosità-rossa.png">Curiosità Rossa</option>
-              <option value="/sfondoNotizie/curiosità-verde.png">Curiosità Verde</option>
-              <option value="/sfondoNotizie/vuoto.png">Vuoto</option>
+              <GroupedOptions groups={withCurrent(NEWS_BACKGROUND_GROUPS, backgroundImage)} />
             </select>
           </div>
           <div className="layer-order-field">
@@ -251,18 +277,7 @@ function NewsCreator({
           <div>
             <label>Font del titolo:</label>
             <select aria-label="Font del titolo" value={titleFont} onChange={(e) => setTitleFont(e.target.value)}>
-              <option value="SkateSans-Regular">SkateSans Regular</option>
-              <option value="Kenyan Coffee Regular">Kenyan Coffee Regular</option>
-              <option value="Kenyan Coffee Bold">Kenyan Coffee Bold</option>
-              <option value="Kenyan Coffee Regular Italic">Kenyan Coffee Regular Italic</option>
-              <option value="Kenyan Coffee Bold Italic">Kenyan Coffee Bold Italic</option>
-              <option value="Benzin-Bold">Benzin Bold</option>
-              <option value="Benzin-ExtraBold">Benzin Extra Bold</option>
-              <option value="Benzin-Medium">Benzin Medium</option>
-              <option value="Benzin-Regular">Benzin Regular</option>
-              <option value="Benzin-Semibold">Benzin Semi Bold</option>
-              <option value="Allotrope-Bold">Sky Sport (Allotrope Bold)</option>
-              <option value="Kuunari-Black-Condensed">Kuunari Black Condensed</option>
+              <GroupedOptions groups={withCurrent(NEWS_FONT_GROUPS.title, titleFont)} />
             </select>
           </div>
           <div>
@@ -313,15 +328,18 @@ function NewsCreator({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(180, 255, 0, 0.3)', paddingBottom: '0.5rem', marginBottom: '0.2rem' }}>
           <h3 className="group-title" style={{ margin: 0, border: 'none', padding: 0 }}>Testo Principale</h3>
           <div style={{ display: 'flex', gap: '0.4rem' }}>
-            {onFitText && (
+            {onToggleAutoLayout && (
               <button
                 type="button"
-                className="clean-button"
-                onClick={onFitText}
-                title="Ingrandisce il testo fino a occupare tutta la larghezza, con margine uguale ai lati, e lo appoggia in basso"
-                aria-label="Adatta il testo principale alla larghezza"
+                className={`clean-button auto-layout-toggle ${autoLayout ? 'is-active' : ''}`}
+                onClick={onToggleAutoLayout}
+                aria-pressed={autoLayout}
+                title={autoLayout && !autoTextSize
+                  ? 'Torna alla dimensione automatica che riempie tutta la larghezza'
+                  : 'Va a capo da solo e sceglie la dimensione che riempie tutta la larghezza'}
+                aria-label="Impaginazione automatica del testo principale"
               >
-                ⤢ Adatta alla larghezza
+                ⤢ Automatico{!autoLayout ? ' · no' : autoTextSize ? ' · sì' : ' · dimensione tua'}
               </button>
             )}
             {setTextPosition && (
@@ -350,6 +368,19 @@ function NewsCreator({
             className="text-editor"
             placeholder="Scrivi qui il testo della notizia..."
           />
+          {onToggleAutoLayout && (
+            <p className="ce-hint auto-layout-hint" role="status">
+              {!autoLayout
+                ? 'Impaginazione manuale: vai a capo con Invio e regola la dimensione. Riaccendi «Automatico» per farlo fare all’editor.'
+                : !autoTextSize
+                  ? (layoutFillsWidth
+                    ? 'Dimensione scelta da te con + e −: a capo e posizione si adattano da soli. Premi «⤢» per tornare alla dimensione automatica.'
+                    : 'A questa dimensione una parola non entra in larghezza: riducila con −.')
+                : layoutFillsWidth
+                  ? 'Scrivi di seguito: a capo e dimensione si regolano da soli per riempire tutta la larghezza.'
+                  : 'Testo lungo: per riempire tutta la larghezza accorcialo un po’.'}
+            </p>
+          )}
         </div>
 
         {/* Strumenti Formattazione Selezione */}
@@ -417,16 +448,7 @@ function NewsCreator({
           <div>
             <label>Font del testo:</label>
             <select aria-label="Font del testo principale" value={textFont} onChange={(e) => setTextFont(e.target.value)}>
-              <option value="SkateSans-Regular">SkateSans Regular</option>
-              <option value="Kenyan Coffee Regular">Kenyan Coffee Regular</option>
-              <option value="Kenyan Coffee Bold">Kenyan Coffee Bold</option>
-              <option value="Kenyan Coffee Regular Italic">Kenyan Coffee Regular Italic</option>
-              <option value="Kenyan Coffee Bold Italic">Kenyan Coffee Bold Italic</option>
-              <option value="Benzin-Regular">Benzin Regular</option>
-              <option value="Benzin-Medium">Benzin Medium</option>
-              <option value="Benzin-Semibold">Benzin Semi Bold</option>
-              <option value="Allotrope-Bold">Sky Sport (Allotrope Bold)</option>
-              <option value="Kuunari-Black-Condensed">Kuunari Black Condensed</option>
+              <GroupedOptions groups={withCurrent(NEWS_FONT_GROUPS.text, textFont)} />
             </select>
           </div>
           <div>
@@ -515,11 +537,7 @@ function NewsCreator({
               <div>
                 <label>Font della fonte:</label>
                 <select aria-label="Font della fonte" value={sourceFont || 'Kenyan Coffee Regular'} onChange={(e) => setSourceFont(e.target.value)}>
-                  <option value="Kenyan Coffee Regular">Kenyan Coffee Regular</option>
-                  <option value="Kenyan Coffee Bold">Kenyan Coffee Bold</option>
-                  <option value="SkateSans-Regular">SkateSans Regular</option>
-                  <option value="Benzin-Bold">Benzin Bold</option>
-                  <option value="Kuunari-Black-Condensed">Kuunari Black Condensed</option>
+                  <GroupedOptions groups={withCurrent(NEWS_FONT_GROUPS.source, sourceFont || 'Kenyan Coffee Regular')} />
                 </select>
               </div>
               <div>

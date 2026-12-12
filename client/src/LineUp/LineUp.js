@@ -5,6 +5,7 @@ import { usePosterScale } from '../utils/usePosterScale';
 import './LineUp.css';
 import Icon from '../components/ui/Icon';
 import { useProject } from '../hooks/useProject';
+import InstagramImport from '../components/ui/InstagramImport';
 
 const formationsData = {
     // --- MODULI A 4 DIFENSORI ---
@@ -520,6 +521,7 @@ const LineUp = () => {
                                                     <i className="fa-solid fa-trash" />
                                                 </button>
                                             )}
+                                            <InstagramImport collapsible label="Instagram" onImage={(image) => updatePlayer(index, { image })} />
                                         </div>
                                         {/* Controllo Luce Verde */}
                                         <div className="flex items-center space-x-2">

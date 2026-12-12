@@ -5,6 +5,7 @@ import '../fonts.css';
 import './PlayerStats.css';
 import Icon from '../components/ui/Icon';
 import { useProject } from '../hooks/useProject';
+import InstagramImport from '../components/ui/InstagramImport';
 
 const POSTER_WIDTH = 1440;
 const POSTER_HEIGHT = 1800;
@@ -141,6 +142,9 @@ const PlayerStats = () => {
                                     </>
                                 )}
                             </div>
+                        </div>
+                        <div className="psedit-field">
+                            <InstagramImport label="Foto da Instagram" onImage={(image) => setPhoto(image)} />
                         </div>
                         <div className="psedit-field">
                             <label className="psedit-label ce-label">Posizione orizzontale: {photoPosX}%</label>

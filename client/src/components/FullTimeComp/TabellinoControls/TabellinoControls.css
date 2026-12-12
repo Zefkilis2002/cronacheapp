@@ -41,33 +41,6 @@
 .competition-logo-actions { display: flex; flex-wrap: wrap; gap: var(--ce-space-2); }
 .competition-logo-actions .ce-btn { flex: 1 1 110px; }
 
-/* Link Instagram con pulsante di caricamento nel campo */
-.instagram-container { position: relative; display: flex; align-items: center; width: 100%; }
-.controls-top .instagramInput { width: 100%; min-height: 44px; padding-right: 52px; }
-
-.load-btn-circle {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ce-accent);
-  color: var(--ce-accent-ink);
-  font: 700 12px var(--ce-font);
-  cursor: pointer;
-  transition: background-color .15s;
-}
-
-.load-btn-circle:hover:not(:disabled) { background: var(--ce-accent-hover); }
-.load-btn-circle:disabled { opacity: .5; cursor: default; }
-.load-btn-circle svg { stroke: currentColor; }
 
 /* File · Filtro · Upscale */
 .action-buttons-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--ce-space-2); width: 100%; }
@@ -128,44 +101,6 @@
 
 .download-button { align-self: flex-end; min-width: 160px; }
 
-/* Carosello Instagram */
-.carousel-selector {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ce-space-3);
-  padding: var(--ce-space-4);
-  background: var(--ce-bg-raised);
-  border: 1px solid var(--ce-border);
-  border-radius: var(--ce-radius-s);
-}
-
-.carousel-selector h4 { margin: 0; color: var(--ce-text); font: 600 13px/1.4 var(--ce-font); }
-.carousel-selector .ce-btn { align-self: flex-start; }
-
-.carousel-images {
-  display: flex;
-  gap: var(--ce-space-2);
-  overflow-x: auto;
-  padding-bottom: 6px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ce-surface-3) transparent;
-}
-
-.carousel-image-item {
-  flex: 0 0 auto;
-  width: 84px;
-  padding: 3px;
-  border: 2px solid var(--ce-border-strong);
-  border-radius: var(--ce-radius-s);
-  cursor: pointer;
-  transition: border-color .15s;
-}
-
-.carousel-image-item:hover { border-color: var(--ce-accent-line); }
-.carousel-image-item.selected { border-color: var(--ce-accent); }
-.carousel-image-item img { display: block; width: 100%; height: 74px; object-fit: cover; border-radius: 5px; }
-.carousel-image-caption { margin-top: 4px; color: var(--ce-muted); font: 600 11px var(--ce-font); text-align: center; }
 
 @media (max-width: 768px) {
   .controls-top { padding: var(--ce-space-4); gap: var(--ce-space-3); }

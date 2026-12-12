@@ -780,3 +780,6 @@
 @media (max-width: 768px) {
   .images-selector { padding: var(--ce-space-4); gap: var(--ce-space-4); }
 }
+
+/* Campo «Da Instagram» sotto i pulsanti degli sfondi. */
+.images-selector-instagram { margin: 0 0 15px; }

@@ -9,6 +9,7 @@ import { usePosterScale } from '../utils/usePosterScale';
 import './LineUpV2.css';
 import Icon from '../components/ui/Icon';
 import { useProject } from '../hooks/useProject';
+import InstagramImport from '../components/ui/InstagramImport';
 
 const DEFAULT_BRAND = '/loghi/Logo CE bianco.png';
 
@@ -405,6 +406,14 @@ const LineUpV2 = () => {
                                                 Rimuovi
                                             </button>
                                         </div>
+                                        <InstagramImport
+                                            collapsible
+                                            label="Foto da Instagram"
+                                            onImage={(image) => updatePlayer(i, {
+                                                photo: image,
+                                                cropX: 0, cropY: 0, cropW: 0, cropH: 0, photoNatW: 0, photoNatH: 0,
+                                            })}
+                                        />
 
                                         {p.photo && (
                                             <PhotoCropper

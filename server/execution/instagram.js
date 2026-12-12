@@ -75,6 +75,43 @@ function extractShortcode(input) {
     return null;
 }
 
+const SHORTCODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+/**
+ * ID numerico di un media (es. 4047902567744321331 o 4047…_12345) → shortcode.
+ * È la stessa codifica che Instagram usa negli URL /p/<shortcode>/.
+ * @returns {string|null}
+ */
+function mediaIdToShortcode(id) {
+    const pk = String(id || '').split('_')[0];
+    if (!/^\d{6,}$/.test(pk)) return null;
+    let n = BigInt(pk);
+    let code = '';
+    while (n > 0n) {
+        code = SHORTCODE_ALPHABET[Number(n % 64n)] + code;
+        n /= 64n;
+    }
+    return code;
+}
+
+/**
+ * Riconosce i link delle storie:
+ *   - instagram.com/stories/<utente>/<id>/
+ *   - instagram.com/stories/highlights/<id>/ e instagram.com/s/<...> (in evidenza)
+ *   - qualsiasi link con ?story_media_id=<id>
+ * @returns {{username: string|null, mediaId: string|null}|null}
+ */
+function extractStory(input) {
+    if (!input || typeof input !== 'string') return null;
+    const raw = input.trim();
+    const param = raw.match(/[?&]story_media_id=(\d{6,})/i);
+    const story = raw.match(/instagram\.com\/stories\/(?!highlights\/)([^/?#]+)(?:\/(\d{6,}))?/i);
+    if (story) return { username: story[1], mediaId: story[2] || (param && param[1]) || null };
+    if (param) return { username: null, mediaId: param[1] };
+    if (/instagram\.com\/(?:stories\/highlights|s)\//i.test(raw)) return { username: null, mediaId: null };
+    return null;
+}
+
 /** True se il link è del tipo instagram.com/share/... (richiede redirect). */
 function isShareLink(input) {
     return typeof input === 'string' && /instagram\.com\/share\//i.test(input);
@@ -306,6 +343,9 @@ async function getPostMedia(input) {
         if (resolved) target = resolved;
     }
 
+    const story = extractStory(target);
+    if (story) return getStoryMedia(story);
+
     const shortcode = extractShortcode(target);
     if (!shortcode) {
         const error = new Error('Link Instagram non valido');
@@ -342,8 +382,36 @@ async function getPostMedia(input) {
     throw error;
 }
 
+/**
+ * Storie: Instagram le mostra solo a chi ha fatto l'accesso. Si prova la
+ * pagina di embed pubblica del media (stesso ID convertito in shortcode),
+ * che risponde solo se il contenuto è pubblico; altrimenti un errore chiaro.
+ */
+async function getStoryMedia(story) {
+    const shortcode = mediaIdToShortcode(story.mediaId);
+    if (shortcode) {
+        try {
+            const parsed = parseEmbedHtml(await fetchEmbedHtml(shortcode, 1));
+            if (parsed.items.length > 0) {
+                return { shortcode, ...parsed, source: 'story-embed', kind: 'story' };
+            }
+        } catch (error) {
+            console.warn(`[Instagram] Storia ${story.mediaId} non pubblica (${error.message})`);
+        }
+    }
+    const error = new Error(story.mediaId
+        ? 'Instagram mostra questa storia solo a chi ha fatto l\'accesso, quindi non si può scaricare dal link. Fai uno screenshot della storia e incollalo nel campo (Ctrl+V) oppure caricalo come file.'
+        : 'Questo link porta a più storie (profilo o in evidenza): apri la storia che ti serve e copia il suo link, oppure incolla uno screenshot nel campo (Ctrl+V).');
+    error.statusCode = 422;
+    error.code = story.mediaId ? 'STORY_NOT_PUBLIC' : 'STORY_NO_ID';
+    throw error;
+}
+
 module.exports = {
     getPostMedia,
+    getStoryMedia,
+    extractStory,
+    mediaIdToShortcode,
     extractShortcode,
     isShareLink,
     resolveShareUrl,

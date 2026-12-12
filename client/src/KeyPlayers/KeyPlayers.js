@@ -5,6 +5,7 @@ import { usePosterScale } from '../utils/usePosterScale';
 import './KeyPlayers.css';
 import Icon from '../components/ui/Icon';
 import { useProject } from '../hooks/useProject';
+import InstagramImport from '../components/ui/InstagramImport';
 
 // Logo di default in alto a sinistra (logo del sito, bianco)
 const DEFAULT_BRAND_LOGO = '/logosito/Logo_CE_bianco.svg';
@@ -261,7 +262,7 @@ const KeyPlayers = () => {
         </div>
     );
 
-    const renderAssetUpload = (label, icon, src, setter, inputId, onReset) => (
+    const renderAssetUpload = (label, icon, src, setter, inputId, onReset = null, withInstagram = false) => (
         <div>
             <label className="block text-xs font-semibold mb-2 text-gray-300">{label}</label>
             <div className="flex items-center space-x-2">
@@ -282,6 +283,11 @@ const KeyPlayers = () => {
                     </>
                 )}
             </div>
+            {withInstagram && (
+                <div className="mt-2">
+                    <InstagramImport collapsible label="Da Instagram" onImage={(image) => setter(image)} />
+                </div>
+            )}
         </div>
     );
 
@@ -450,7 +456,9 @@ const KeyPlayers = () => {
                                     'fa-user',
                                     section.photo,
                                     (src) => updateSection(index, { photo: src }),
-                                    `kpPhoto_${index}`
+                                    `kpPhoto_${index}`,
+                                    null,
+                                    true
                                 )}
                                 {renderAssetUpload(
                                     'Stemma (solo questa)',
