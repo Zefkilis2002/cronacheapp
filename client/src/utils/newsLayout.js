@@ -56,13 +56,56 @@ function toWords(lines) {
 
 const plainWord = word => word.pieces.map(piece => piece.text).join('').replace(/\*/g, '');
 
+const spanOf = (widths, space) => {
+  const prefix = [0];
+  widths.forEach(width => prefix.push(prefix[prefix.length - 1] + width));
+  return (from, to) => prefix[to] - prefix[from] + space * (to - from - 1);
+};
+
+// A capo su `count` righe il più possibile uguali (somma dei quadrati minima)
+// senza superare `limit`; solo una parola da sola può superarlo (non si spezza). Il ciclo interno si ferma appena la riga supera il
+// limite, quindi il costo cresce con le parole per riga, non con il totale.
+// @returns {Array<[number, number]>|null} null se non ci stanno
+function evenBreaks(widths, space, count, limit) {
+  const n = widths.length;
+  const span = spanOf(widths, space);
+  const max = limit + 1e-6;
+  const cost = Array.from({ length: count + 1 }, () => new Array(n + 1).fill(Infinity));
+  const from = Array.from({ length: count + 1 }, () => new Array(n + 1).fill(0));
+  cost[0][0] = 0;
+  for (let k = 1; k <= count; k += 1) {
+    for (let i = k; i <= n; i += 1) {
+      for (let j = i - 1; j >= k - 1; j -= 1) {
+        const width = span(j, i);
+        if (width > max && i - j > 1) break;
+        const value = cost[k - 1][j] + width * width;
+        if (value < cost[k][i]) { cost[k][i] = value; from[k][i] = j; }
+      }
+    }
+  }
+  if (!Number.isFinite(cost[count][n])) return null;
+  const breaks = [];
+  for (let k = count, i = n; k > 0; k -= 1) { breaks.unshift([from[k][i], i]); i = from[k][i]; }
+  return breaks;
+}
+
+// Meno righe possibili con nessuna più larga di `limit` (riempimento avido:
+// è il minimo). Una parola più larga del limite sta da sola su una riga.
+function greedyLineCount(widths, space, limit) {
+  let count = 0;
+  let current = null;
+  widths.forEach(width => {
+    if (current !== null && current + space + width <= limit + 1e-6) current += space + width;
+    else { count += 1; current = width; }
+  });
+  return count;
+}
+
 // Partizioni bilanciate per ogni numero di righe fino a `maxLines`: per
 // ciascuno la riga più larga è la più corta possibile.
 function balancedLayouts(widths, space, maxLines) {
   const n = widths.length;
-  const prefix = [0];
-  widths.forEach(width => prefix.push(prefix[prefix.length - 1] + width));
-  const span = (from, to) => prefix[to] - prefix[from] + space * (to - from - 1);
+  const span = spanOf(widths, space);
   // best[k][i]: larghezza massima minima per mettere le prime i parole in k righe.
   const best = Array.from({ length: maxLines + 1 }, () => new Array(n + 1).fill(Infinity));
   const cut = Array.from({ length: maxLines + 1 }, () => new Array(n + 1).fill(0));
@@ -75,26 +118,13 @@ function balancedLayouts(widths, space, maxLines) {
       }
     }
   }
-  // A capo definitivi: righe il più possibile uguali (somma dei quadrati
-  // minima) senza superare `cap`, così la dimensione scelta non cambia.
-  const breaksFor = (count, cap = best[count][n]) => {
-    const limit = cap + 1e-6;
-    const cost = Array.from({ length: count + 1 }, () => new Array(n + 1).fill(Infinity));
-    const from = Array.from({ length: count + 1 }, () => new Array(n + 1).fill(0));
-    cost[0][0] = 0;
-    for (let k = 1; k <= count; k += 1) {
-      for (let i = k; i <= n; i += 1) {
-        for (let j = i - 1; j >= k - 1; j -= 1) {
-          const width = span(j, i);
-          if (width > limit) break;
-          const value = cost[k - 1][j] + width * width;
-          if (value < cost[k][i]) { cost[k][i] = value; from[k][i] = j; }
-        }
-      }
-    }
-    const table = Number.isFinite(cost[count][n]) ? from : cut;
+  // A capo definitivi: righe il più possibile uguali senza superare la
+  // larghezza della riga più larga, così la dimensione scelta non cambia.
+  const breaksFor = count => {
+    const even = evenBreaks(widths, space, count, best[count][n]);
+    if (even) return even;
     const breaks = [];
-    for (let k = count, i = n; k > 0; k -= 1) { breaks.unshift([table[k][i], i]); i = table[k][i]; }
+    for (let k = count, i = n; k > 0; k -= 1) { breaks.unshift([cut[k][i], i]); i = cut[k][i]; }
     return breaks;
   };
   return Array.from({ length: maxLines }, (_, index) => ({ count: index + 1, widest: best[index + 1][n], breaksFor }));
@@ -153,34 +183,39 @@ export function layoutNewsText({ richText, text, font, measure, top = null, boxe
     return size;
   };
 
-  // Per ogni numero di righe: righe bilanciate e dimensione più grande che
-  // sta in larghezza e in altezza. Vince la più grande che riempie tutta la
-  // larghezza; se nessuna ci riesce, la più grande in assoluto.
-  // Dimensione scelta a mano: le righe sono le meno possibili che entrano in
-  // larghezza a quella dimensione, bilanciate; la posizione segue il blocco.
-  const maxLines = fixedSize ? words.length : Math.min(words.length, MAX_LINES);
-  const options = balancedLayouts(widths, space, maxLines).map(option => {
-    const byWidth = Math.floor((available * REFERENCE_SIZE) / (option.widest + padding));
-    const byHeight = byHeightFor(option.count);
-    return { ...option, byWidth, byHeight, size: Math.min(byWidth, byHeight, MAX_FONT_SIZE), fills: byWidth <= byHeight };
-  });
-  let chosen;
+  let count;
+  let breaks;
   let fontSize;
+  let fillsWidth;
   if (fixedSize) {
+    // Dimensione scelta a mano: le righe sono le meno possibili che entrano
+    // in larghezza a quella dimensione, rese il più uguali possibile; la
+    // posizione segue il blocco. Il calcolo resta leggero anche con testi
+    // lunghissimi (niente ricerca su tutti i numeri di righe).
     fontSize = Math.max(NEWS_LAYOUT.MIN_FONT_SIZE, Math.round(fixedSize));
-    const fitting = options.find(option => option.byWidth >= fontSize);
-    chosen = fitting ? { ...fitting, fills: true } : { ...options[options.length - 1], fills: false };
+    const cap = (available * REFERENCE_SIZE) / fontSize - padding;
+    // Una parola più larga della riga sta da sola; le altre righe restano
+    // comunque dentro i margini.
+    fillsWidth = Math.max(...widths) <= cap + 1e-6;
+    count = greedyLineCount(widths, space, cap);
+    breaks = evenBreaks(widths, space, count, cap);
   } else {
-    // Vince la più grande che riempie tutta la larghezza; se nessuna ci riesce, la più grande.
+    // Per ogni numero di righe: righe bilanciate e dimensione più grande che
+    // sta in larghezza e in altezza. Vince la più grande che riempie tutta la
+    // larghezza; se nessuna ci riesce, la più grande in assoluto.
+    const options = balancedLayouts(widths, space, Math.min(words.length, MAX_LINES)).map(option => {
+      const byWidth = Math.floor((available * REFERENCE_SIZE) / (option.widest + padding));
+      const byHeight = byHeightFor(option.count);
+      return { ...option, byWidth, byHeight, size: Math.min(byWidth, byHeight, MAX_FONT_SIZE), fills: byWidth <= byHeight };
+    });
     const filling = options.filter(option => option.fills);
     const pool = filling.length ? filling : options;
-    chosen = pool.reduce((winner, option) => (option.size > winner.size ? option : winner));
+    const chosen = pool.reduce((winner, option) => (option.size > winner.size ? option : winner));
     fontSize = Math.max(NEWS_LAYOUT.MIN_FONT_SIZE, chosen.size);
+    count = chosen.count;
+    breaks = chosen.breaksFor(count);
+    fillsWidth = chosen.fills;
   }
-  const { count } = chosen;
-  // Con la dimensione scelta a mano le righe possono arrivare fino al margine.
-  const cap = fixedSize && chosen.fills ? (available * REFERENCE_SIZE) / fontSize - padding : undefined;
-  const breaks = chosen.breaksFor(count, cap);
 
   const blockHeight = count * lineHeight(fontSize);
   const y = top === null ? Math.max(NEWS_TEXT_MARGIN, HEIGHT - NEWS_TEXT_MARGIN - blockHeight - sourceSpace) : top;
@@ -189,6 +224,6 @@ export function layoutNewsText({ richText, text, font, measure, top = null, boxe
     fontSize,
     position: { x: 0, y },
     sourcePosition: { x: 0, y: y + blockHeight + Math.round(fontSize * 0.1) },
-    fillsWidth: chosen.fills,
+    fillsWidth,
   };
 }
