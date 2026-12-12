@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback, memo } from 'react';
-import { Stage, Layer, Image as KonvaImage, Text, Group, Rect } from 'react-konva';
+import { Stage, Layer, Image as KonvaImage, Text, Group, Rect, Circle } from 'react-konva';
 import Konva from 'konva';
 import useImage from 'use-image';
 import { NEWS_LAYOUT } from '../../../config/layoutConstants';
@@ -7,6 +7,7 @@ import '../../CanvasPreview.css';
 import { useCanvasPreview } from '../../../hooks/useCanvasPreview';
 import VideoNode from '../../../video/VideoNode';
 import { isVideo } from '../../../video/videoItem';
+import { CIRCLE_DIAMETER, circleCrop, isCircle } from '../../../utils/circleImage';
 
 const cacheNodeSafely = (node, image) => {
   if (!node || !image || !image.width || !image.height) return;
@@ -140,6 +141,60 @@ const LogoImage = memo(({ logo, updateItemPosition, setLogos, isSelected = false
         );
       }}
     />
+  );
+});
+
+// Foto ritagliata in un cerchio con bordo, sopra il template. Il bordo resta
+// dello stesso spessore quando il cerchio viene ingrandito o ridotto.
+const CircleLogo = memo(({ item, updateItemPosition, setLogos, isSelected = false, onSelect = () => {}, showSelection = true }) => {
+  const [image] = useImage(item.src, 'anonymous');
+  const groupRef = useRef(null);
+  const radius = CIRCLE_DIAMETER / 2;
+  const { border = 0, color = '#ffffff' } = item.circle;
+  const crop = image ? circleCrop(image.width, image.height, item.circle) : null;
+  // Spessore in pixel del canvas 1440 × 1800, qualunque sia la scala del cerchio.
+  const size = Math.abs(item.scale.scaleX) || 1;
+  const stroke = border / size;
+
+  useEffect(() => {
+    groupRef.current?.getLayer()?.batchDraw();
+  }, [item.position.x, item.position.y, item.scale.scaleX, item.scale.scaleY, item.rotation, item.circle, image]);
+
+  return (
+    <Group
+      ref={groupRef}
+      name="user-image"
+      x={item.position.x}
+      y={item.position.y}
+      scaleX={item.scale.scaleX}
+      scaleY={item.scale.scaleY}
+      rotation={item.rotation || 0}
+      draggable
+      onClick={() => onSelect(item.id)}
+      onTap={() => onSelect(item.id)}
+      onDragEnd={(e) => updateItemPosition(item.id, { x: e.target.x(), y: e.target.y() }, null, setLogos)}
+    >
+      <Group clipFunc={(ctx) => { ctx.arc(0, 0, radius, 0, Math.PI * 2, false); }}>
+        {crop ? (
+          <KonvaImage
+            image={image}
+            crop={{ x: crop.x, y: crop.y, width: crop.size, height: crop.size }}
+            x={-radius}
+            y={-radius}
+            width={CIRCLE_DIAMETER}
+            height={CIRCLE_DIAMETER}
+          />
+        ) : (
+          <Circle radius={radius} fill="#1d2b40" />
+        )}
+      </Group>
+      {border > 0 && (
+        <Circle radius={radius + stroke / 2} stroke={color} strokeWidth={stroke} listening={false} />
+      )}
+      {showSelection && isSelected && (
+        <Circle radius={radius + stroke + 10 / size} stroke="#b4ff00" strokeWidth={5 / size} listening={false} />
+      )}
+    </Group>
   );
 });
 
@@ -705,7 +760,17 @@ function CanvasNews({
             )}
             
             {/* Loghi */}
-            {[...logos].reverse().map((logo) => (
+            {[...logos].reverse().map((logo) => isCircle(logo) ? (
+              <CircleLogo
+                key={logo.id}
+                item={logo}
+                updateItemPosition={updateItemPosition}
+                setLogos={setLogos}
+                isSelected={selectedLogo === logo.id}
+                onSelect={handleSelectLogo}
+                showSelection={showSelection}
+              />
+            ) : (
               <LogoImage
                 key={logo.id}
                 logo={logo}
