@@ -1,3 +1,4 @@
+import PhotoTools from '../../../filters/PhotoTools';
 import React, { useRef, useState, useEffect } from 'react';
 import './ImagesSelector.css';
 import LogoFetcher from '../../FullTimeComp/LogoFetcher/LogoFetcher';
@@ -17,11 +18,6 @@ function ImagesSelector({
   setSelectedLogo,
   selectedBackground,
   selectedLogo,
-  onApplyAcrSport,
-  onApplyUpscale,
-  onRemoveAcrSport,
-  onSeparateSubject,
-  busyFilter,
   copiedTransform,
   copyItemTransform,
   pasteItemTransform,
@@ -197,45 +193,13 @@ function ImagesSelector({
           />
         </div>
 
-        <div className="logo-actions-row" style={{ marginBottom: '15px' }}>
-          <button
-            className="logo-selector"
-            disabled={!selectedBackground || busyFilter}
-            onClick={onApplyAcrSport}
-            title="Applica il filtro Camera Raw Sport allo sfondo selezionato"
-          >
-            {busyFilter ? '...' : 'Filtro RAW'}
-          </button>
-
-          <button
-            className="logo-selector"
-            disabled={!selectedBackground || busyFilter}
-            onClick={onRemoveAcrSport}
-            title="Rimuovi il filtro dallo sfondo selezionato"
-          >
-            Rimuovi filtro
-          </button>
-
-          <button
-            className="logo-selector"
-            disabled={!selectedBackground || busyFilter}
-            onClick={onApplyUpscale}
-            title="Raddoppia risoluzione e nitidezza"
-          >
-            {busyFilter ? '...' : 'Migliora HD'}
-          </button>
-        </div>
-
-        <div className="logo-actions-row" style={{ marginBottom: '15px' }}>
-          <button
-            className="logo-selector"
-            disabled={!selectedBackground || busyFilter}
-            onClick={onSeparateSubject}
-            title="Separa automaticamente il soggetto principale dallo sfondo creando due livelli distinti"
-          >
-            {busyFilter ? '...' : '✂ Soggetto / Sfondo'}
-          </button>
-        </div>
+        <PhotoTools news buttonClass="logo-selector"
+          item={backgroundImages.find(image => image.id === selectedBackground)}
+          replace={entries => {
+            setBackgroundImages(prev => prev.flatMap(image => image.id === selectedBackground ? entries : [image]));
+            setSelectedBackground(entries[0].id);
+          }}
+        />
 
         {(selectedBackground || backgroundImages.length > 0) && (() => {
           const activeBgId = selectedBackground || backgroundImages[0]?.id;
@@ -320,7 +284,7 @@ function ImagesSelector({
                 onDrop={handleDrop}
                 onClick={() => handleBackgroundSelect(image)}
               >
-                <img src={image.src} alt={`Background ${index + 1}`} />
+                <img src={image.src} alt={image._layer === 'subject' ? 'Soggetto' : image._layer === 'background' ? 'Sfondo' : `Foto ${index + 1}`} />
                 <button
                   className="remove-button"
                   onClick={(e) => {

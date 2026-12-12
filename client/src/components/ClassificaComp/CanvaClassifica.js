@@ -1,3 +1,4 @@
+import { LowerPhoto } from '../../filters/PhotoLayers';
 import React, { useEffect, useState } from 'react';
 import { Stage, Layer, Rect, Image as KonvaImage } from 'react-konva';
 import useImage from 'use-image';
@@ -80,6 +81,7 @@ const CanvaClassifica = ({
   variant,
   rows,
   userImage,
+  photo,
   imagePosition,
   setImagePosition,
   imageScale,
@@ -213,9 +215,13 @@ const CanvaClassifica = ({
           <Rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill={CLASSIFICA_LAYOUT.BG_FILL} />
 
           {/* Foto utente (dietro) */}
+          <LowerPhoto photo={photo} />
           {uploadedImg && (
             <KonvaImage
               image={uploadedImg}
+              width={photo.top.displayWidth || uploadedImg.width}
+              height={photo.top.displayHeight || uploadedImg.height}
+              listening={photo.index === 0}
               x={imagePosition.x}
               y={imagePosition.y}
               scaleX={imageScale.scaleX}

@@ -1,0 +1,49 @@
+.photo-dialog {
+  margin: auto;
+  box-sizing: border-box;
+  width: min(94vw, 820px);
+  max-height: 94dvh;
+  overflow: auto;
+  border: 1px solid #495568;
+  border-radius: 18px;
+  padding: clamp(12px, 2vw, 22px);
+  background: #101927;
+  color: #eef4fa;
+  font: 15px/1.45 system-ui, sans-serif;
+  color-scheme: dark;
+}
+.photo-dialog::backdrop { background: rgb(2 7 15 / 82%); }
+.photo-dialog header, .photo-options, .photo-layers {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 0; border: 0; margin: 10px 0; min-width: 0;
+}
+.photo-dialog header { justify-content: space-between; font-size: 19px; }
+.photo-dialog button, .photo-layers button {
+  background: #1d2b40; color: white; border-radius: 9px; border: 1px solid #485b72;
+  padding: 8px 12px; min-height: 42px; cursor: pointer; font: 600 14px system-ui;
+}
+.photo-dialog button[aria-pressed=true], .photo-layers button[aria-pressed=true] { border-color: #54e6cf; color: #62f1dc; }
+.photo-dialog .photo-confirm { background: #b4ff00; color: #132101; margin-left: auto; }
+.photo-dialog button:disabled { opacity: .46; cursor: default; }
+.photo-dialog input[type=range] { width: 120px; vertical-align: middle; accent-color: #54e6cf; }
+.photo-dialog progress { display: block; width: 100%; accent-color: #b4ff00; margin: 12px 0; }
+.photo-dialog [role=alert] { color: #ffd59e; }
+.photo-pair, .photo-surface { position: relative; margin: auto; background: #202c3b; user-select: none; }
+.photo-pair { isolation: isolate; background: transparent; }
+.photo-pair img { display: block; width: 100%; max-height: 56dvh; object-fit: contain; }
+.photo-pair img + img { mix-blend-mode: plus-lighter; }
+.photo-pair img + img, .photo-surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.photo-scroll { max-height: 48dvh; overflow: auto; margin: 10px auto; overscroll-behavior: contain; }
+.photo-surface img { display: block; width: 100%; height: auto; }
+.photo-surface canvas { cursor: crosshair; }
+.photo-surface .photo-cutout { cursor: auto; background: repeating-conic-gradient(#394653 0 25%, #52606d 0 50%) 0 0 / 24px 24px; }
+.photo-point { position: absolute; transform: translate(-50%, -50%); pointer-events: none; border: 2px solid white; border-radius: 50%; text-align: center; width: 22px; line-height: 22px; font-weight: bold; }
+.photo-hint { display: block; width: 100%; grid-column: 1 / -1; color: inherit; opacity: .8; font-size: 12px; margin: 4px 0; }
+.photo-layers { grid-column: 1 / -1; width: 100%; }
+.images-selector .logo-actions-row + .logo-actions-row { margin-top: 8px; }
+@media (max-width: 520px) {
+  .photo-dialog button { padding: 6px 9px; font-size: 13px; }
+  .photo-options { gap: 5px; }
+  .photo-dialog .photo-confirm { margin-left: 0; }
+  .action-buttons-row button.instagramButton, .image-control-buttons button.neon-button { white-space: normal; padding-inline: 5px; }
+}

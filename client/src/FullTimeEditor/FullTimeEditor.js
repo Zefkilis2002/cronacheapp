@@ -1,3 +1,5 @@
+import { usePhotoLayers } from '../filters/PhotoLayers';
+import config from '../config';
 import React, { useRef } from 'react';
 import { useFullTimeState } from '../hooks/useFullTimeState';
 import TabellinoControls from '../components/FullTimeComp/TabellinoControls/TabellinoControls';
@@ -11,11 +13,19 @@ import { useProject } from '../hooks/useProject';
 
 const FullTimeEditor = () => {
   const state = useFullTimeState();
+  const source = state.instagramImage && state.instagramImage !== 'null'
+    ? config.API_BASE_URL + '/proxy-image?url=' + encodeURIComponent(state.instagramImage)
+    : state.userImage;
+  const photo = usePhotoLayers(source, url => {
+    state.setUserImage(url);
+    state.setInstagramImage(null);
+  }, state.imagePosition, state.imageScale);
 
   // Bozza automatica, annulla/ripeti e progetti.
   useProject('fulltime', {
     selectedTabellino: [state.selectedTabellino, state.setSelectedTabellino],
     userImage: [state.userImage, state.setUserImage],
+    backgroundImages: photo.field,
     instagramImage: [state.instagramImage, state.setInstagramImage],
     instagramLink: [state.instagramLink, state.setInstagramLink],
     score1: [state.score1, state.setScore1],
@@ -53,6 +63,7 @@ const FullTimeEditor = () => {
         stageRef={stageRef}
         borderRef={borderRef}
         selectedTabellino={state.selectedTabellino}
+        photo={photo.canvas}
         userImage={state.userImage}
         instagramImage={state.instagramImage}
         imagePosition={state.imagePosition}
@@ -113,7 +124,6 @@ const FullTimeEditor = () => {
             setSelectedTabellino={state.setSelectedTabellino}
             instagramLink={state.instagramLink}
             setInstagramLink={state.setInstagramLink}
-            setInstagramImage={state.setInstagramImage}
             score1={state.score1}
             setScore1={state.setScore1}
             score2={state.score2}
@@ -124,7 +134,7 @@ const FullTimeEditor = () => {
             setPenaltiesScore1={state.setPenaltiesScore1}
             penaltiesScore2={state.penaltiesScore2}
             setPenaltiesScore2={state.setPenaltiesScore2}
-            setUserImage={state.setUserImage}
+            photo={photo.controls}
             competitionLogo={state.competitionLogo}
             setCompetitionLogo={state.setCompetitionLogo}
           />

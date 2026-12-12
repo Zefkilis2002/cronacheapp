@@ -27,22 +27,19 @@ export function useCanvasElements() {
     const file = e.target.files[0];
     if (!file) return;
 
-    setBackgroundImages(prev => {
-      const objectUrl = URL.createObjectURL(file);
-      blobUrlsRef.current.push(objectUrl);
+    const objectUrl = URL.createObjectURL(file);
 
-      const newImage = {
-        id: `bg-${Date.now()}`,
-        src: objectUrl,
-        position: { x: NEWS_LAYOUT.USER_IMAGE.startX, y: NEWS_LAYOUT.USER_IMAGE.startY },
-        scale: { scaleX: NEWS_LAYOUT.USER_IMAGE.defaultScaleX, scaleY: NEWS_LAYOUT.USER_IMAGE.defaultScaleY },
-        blurRadius: 0
-      };
-      
-      setSelectedBackground(newImage.id);
-      setSelectedLogo(null);
-      return [newImage, ...prev];
-    });
+    const newImage = {
+      id: `bg-${Date.now()}`,
+      src: objectUrl, originalSrc: objectUrl,
+      position: { x: NEWS_LAYOUT.USER_IMAGE.startX, y: NEWS_LAYOUT.USER_IMAGE.startY },
+      scale: { scaleX: NEWS_LAYOUT.USER_IMAGE.defaultScaleX, scaleY: NEWS_LAYOUT.USER_IMAGE.defaultScaleY },
+      blurRadius: 0
+    };
+
+    setSelectedBackground(newImage.id);
+    setSelectedLogo(null);
+    setBackgroundImages(prev => [newImage, ...prev]);
 
     e.target.value = null;
   }, []);
