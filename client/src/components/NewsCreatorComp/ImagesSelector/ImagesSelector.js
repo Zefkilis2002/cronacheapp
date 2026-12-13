@@ -7,6 +7,8 @@ import VideoControls from '../../../video/VideoControls';
 import VideoThumb from '../../../video/VideoThumb';
 import { ACCEPT as VIDEO_ACCEPT } from '../../../video/videoLimits';
 import { isVideo } from '../../../video/videoItem';
+import CirclePanel from '../CircleImage/CirclePanel';
+import { isCircle } from '../../../utils/circleImage';
 
 function ImagesSelector({
   handleBackgroundUpload,
@@ -374,6 +376,14 @@ function ImagesSelector({
         </div>
       </div>
 
+      <CirclePanel
+        logos={logos}
+        setLogos={setLogos}
+        selectedLogo={selectedLogo}
+        setSelectedLogo={setSelectedLogo}
+        setSelectedBackground={setSelectedBackground}
+      />
+
       {/* Sezione loghi */}
       <div className="image-upload-section">
         {(isTransferStyle || (selectedBackground && backgroundImages.find(b => b.id === selectedBackground)?.src?.includes('Trasferimento'))) && (
@@ -470,7 +480,7 @@ function ImagesSelector({
           </div>
         )}
 
-        <h3>Loghi:</h3>
+        <h3>{logos.some(isCircle) ? 'Loghi e cerchi:' : 'Loghi:'}</h3>
 
         {/* Buttons Row */}
         <div className="logo-actions-row">
@@ -518,14 +528,14 @@ function ImagesSelector({
             {logos.map((logo, index) => (
               <div
                 key={logo.id}
-                className={`thumbnail ${selectedLogo === logo.id ? 'selected-thumbnail' : ''}`}
+                className={`thumbnail ${isCircle(logo) ? 'thumbnail--circle' : ''} ${selectedLogo === logo.id ? 'selected-thumbnail' : ''}`}
                 draggable
                 onDragStart={(e) => handleDragStart(e, 'logo', index)}
                 onDragOver={(e) => handleDragOver(e, 'logo', index)}
                 onDrop={handleDrop}
                 onClick={() => handleLogoSelect(logo)}
               >
-                <img src={logo.src} alt={`Logo ${index + 1}`} />
+                <img src={logo.src} alt={isCircle(logo) ? `Cerchio ${index + 1}` : `Logo ${index + 1}`} />
                 <button
                   className="remove-button"
                   onClick={(e) => {

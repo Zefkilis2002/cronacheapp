@@ -109,6 +109,12 @@ test('ordine dei livelli e riferimenti conservati per Ripeti', () => {
   expect(recipe(top).removable).toBe(false);
   expect(photoUrls([{backgroundImages:[top,bottom]}, {userImage:'blob:other'}])).toEqual(new Set(['blob:top','blob:bottom','blob:other']));
 });
+test('le foto nei cerchi restano finché servono ad Annulla, i loghi normali no', () => {
+  const circle = {id:'circle-1', src:'blob:circle', circle:{x:.5,y:.5,zoom:1}};
+  const logo = {id:'logo-1', src:'blob:logo'};
+  expect(photoUrls([{logos:[circle, logo]}, {logos:[]}])).toEqual(new Set(['blob:circle']));
+  expect(photoUrls([{logos:[logo]}])).toEqual(new Set());
+});
 test('i ritocchi dello sfondo non alterano la trasparenza del soggetto', () => {
   const mask = Uint8ClampedArray.of(0, 60, 255);
   const ctx = {

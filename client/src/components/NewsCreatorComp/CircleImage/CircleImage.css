@@ -1,0 +1,52 @@
+.circle-dialog {
+  margin: auto;
+  box-sizing: border-box;
+  width: min(94vw, 460px);
+  max-height: 94dvh;
+  overflow: auto;
+  border: 1px solid #495568;
+  border-radius: 18px;
+  padding: clamp(12px, 2vw, 20px);
+  background: #101927;
+  color: #eef4fa;
+  font: 15px/1.45 system-ui, sans-serif;
+  color-scheme: dark;
+}
+.circle-dialog::backdrop { background: rgb(2 7 15 / 82%); }
+.circle-dialog header, .circle-dialog footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.circle-dialog header { font-size: 18px; margin-bottom: 6px; }
+.circle-dialog footer { margin-top: 12px; }
+.circle-dialog button {
+  background: #1d2b40; color: white; border-radius: 9px; border: 1px solid #485b72;
+  padding: 8px 12px; min-height: 42px; cursor: pointer; font: 600 14px system-ui;
+}
+.circle-dialog button:disabled { opacity: .46; cursor: default; }
+.circle-dialog .circle-dialog__confirm { background: #b4ff00; color: #132101; border-color: #b4ff00; }
+.circle-dialog__hint { margin: 0 0 10px; font-size: 13px; opacity: .8; }
+.circle-dialog [role=alert] { color: #ffd59e; }
+.circle-dialog__canvas {
+  display: block; margin: 0 auto; border-radius: 12px;
+  touch-action: none; cursor: grab; user-select: none;
+}
+.circle-dialog__canvas:active { cursor: grabbing; }
+.circle-dialog__controls {
+  display: grid; gap: 10px; margin: 12px 0 0; padding: 0; border: 0; min-width: 0;
+}
+.circle-dialog__controls label { display: grid; gap: 4px; font-size: 14px; }
+.circle-dialog__controls input[type=range] { width: 100%; accent-color: #54e6cf; }
+.circle-dialog__colors { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.circle-dialog .circle-dialog__colors button {
+  width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #485b72;
+}
+.circle-dialog .circle-dialog__colors button[aria-pressed=true] { outline: 3px solid #54e6cf; outline-offset: 2px; }
+.circle-dialog__colors input[type=color] {
+  width: 40px; height: 34px; padding: 0; border: 1px solid #485b72; border-radius: 8px; background: none; cursor: pointer;
+}
+
+/* Pannello laterale */
+.circle-panel { display: grid; gap: 8px; margin: 10px 0 15px; }
+.circle-panel label { display: grid; gap: 4px; font-size: .88rem; color: var(--ce-text, #eef4fa); }
+.circle-panel input[type=range] { width: 100%; accent-color: var(--ce-accent, #b4ff00); }
+.thumbnail.thumbnail--circle img { border-radius: 50%; object-fit: cover; aspect-ratio: 1; }
